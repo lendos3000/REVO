@@ -1,0 +1,207 @@
+<Window x:Class="Revo.Overlay" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="REVO by Lendos" Width="388" Height="706" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" AllowsTransparency="True" Background="Transparent"
+    TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Foreground="#F4F7F5">
+    <Window.Resources><ResourceDictionary Source="Theme.xaml"/></Window.Resources>
+    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" ClipToBounds="True">
+    <Grid x:Name="CanvasRoot" Width="388" Height="706">
+        <Grid.RenderTransform><TranslateTransform x:Name="Slide"/></Grid.RenderTransform>
+        <Border Margin="-1,16,20,16" CornerRadius="0,19,19,0" BorderThickness="1" BorderBrush="#50617760">
+            <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="26" ShadowDepth="2" Opacity=".45"/></Border.Effect>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint=".8,1">
+                    <GradientStop Color="#F21C231F"/>
+                    <GradientStop Offset=".52" Color="#F0121515"/>
+                    <GradientStop Offset="1" Color="#F01B261E"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border CornerRadius="0,18,18,0">
+                <Border.Background>
+                    <RadialGradientBrush Center=".38,.16" GradientOrigin=".38,.16" RadiusX=".70" RadiusY=".33">
+                        <GradientStop Color="#2950A84D"/>
+                        <GradientStop Color="#0050A84D" Offset="1"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+                <Grid Margin="24,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="98"/><RowDefinition Height="*"/><RowDefinition Height="62"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Button x:Name="Back" Visibility="Collapsed" HorizontalAlignment="Left" Style="{StaticResource Icon}" ToolTip="{DynamicResource Text.Back}" Click="HomeClick">
+                            <Path Style="{StaticResource Line}" Width="18" Height="18" Data="M11 3L3 11 11 19M3 11H21"/>
+                        </Button>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Fill="#F2FFF3" Width="126" Height="28" Stretch="Fill" Data="M0,0H23L28,5V13L23,18H19L29,28H21L11,18H6V28H0Z M6,5V13H21L22,12V6L21,5Z M33,0H59V5H39V11H57V16H39V23H59V28H33Z M61,0H68L79,22L90,0H97L83,28H75Z M103,0H124L129,5V23L124,28H103L98,23V5Z M106,5L104,7V21L106,23H121L123,21V7L121,5Z"/>
+                            <TextBlock Text="by Lendos" Foreground="#BECDC1" Margin="0,4,0,0" FontSize="14.5" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <Grid HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Grid x:Name="Saving" Width="42" Height="42" Visibility="Collapsed" ToolTip="{DynamicResource Text.SavingVideo}">
+                                <Ellipse Stroke="#406CB57B" StrokeThickness="2.6" Margin="2"/>
+                                <Path x:Name="ProgressArc" Stroke="{StaticResource Neon}" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Path x:Name="ProgressSign" Stroke="{StaticResource Neon}" StrokeThickness="1.6" StrokeLineJoin="Round" Width="17" Height="17" Stretch="Uniform" Data="M3 2H17L22 7V22H3ZM7 2V9H16V2M7 22V14H18V22"/>
+                            </Grid>
+                            <Button x:Name="HideButton" Click="HideClick" Style="{StaticResource Icon}" ToolTip="{DynamicResource Text.Hide}">
+                                <Path Style="{StaticResource Line}" Width="14" Height="14" Data="M1 1L15 15M15 1L1 15" Stroke="#ABB8AF"/>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                    <StackPanel Grid.Row="1" x:Name="MainPanel">
+                        <Grid Margin="4,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="66"/></Grid.ColumnDefinitions>
+                            <Button x:Name="RecordButton" Click="RecordClick" ToolTip="{DynamicResource Text.RecordTip}">
+                                <Grid>
+                                    <TextBlock x:Name="RecordTitle" Text="{DynamicResource Text.Record}" FontSize="19"/>
+                                    <StackPanel x:Name="RecordClock" Orientation="Horizontal" Visibility="Collapsed">
+                                        <Ellipse x:Name="Blink" Width="10" Height="10" Margin="0,0,12,0" Fill="#FF575E"/>
+                                        <TextBlock x:Name="Elapsed" FontFamily="Consolas" FontSize="22" Text="00:00:00"/>
+                                    </StackPanel>
+                                    <Path x:Name="RecSymbol" Style="{StaticResource Line}" HorizontalAlignment="Right" Width="20" Height="22" Data="M4 2L22 13 4 24Z"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="SnapButton" Grid.Column="1" Margin="10,0,0,0" Padding="0" Click="SnapClick" ToolTip="{DynamicResource Text.SnapTip}" AutomationProperties.Name="{DynamicResource Text.Shot}">
+                                <Path Style="{StaticResource Line}" Width="25" Height="23" Data="M3,7H7L9,3H16L18,7H22Q24,7 24,9V20Q24,22 22,22H3Q1,22 1,20V9Q1,7 3,7Z M17,14A4.5,4.5 0 1 1 8,14A4.5,4.5 0 1 1 17,14Z"/>
+                            </Button>
+                        </Grid>
+                        <Button x:Name="ReplayButton" Click="SaveClick" Margin="4,18,4,0" ToolTip="{DynamicResource Text.ReplayTip}">
+                            <Grid>
+                                <TextBlock Text="{DynamicResource Text.SaveReplay}" FontSize="18.5"/>
+                                <Path Style="{StaticResource Line}" HorizontalAlignment="Right" Data="M3,2H17L22,7V20Q22,22 20,22H4Q2,22 2,20V4Q2,2 3,2ZM7 2V9H16V2M7 22V14H17V22"/>
+                            </Grid>
+                        </Button>
+                        <CheckBox x:Name="ReplaySwitch" Margin="7,14,7,18" Height="35" Click="ReplayChanged" ToolTip="{DynamicResource Text.ReplayToggle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{DynamicResource Text.Instant}" FontSize="14"/>
+                                <TextBlock x:Name="BufferClock" Foreground="{StaticResource Neon}" Text="00:00 / 05:00" FontSize="13" FontFamily="Consolas" Margin="12,1,0,0"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.Display}" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <Path Style="{StaticResource Line}" Stroke="#DCE7DE" Width="21" Height="21" Margin="0,0,6,0" Data="M3 3H21Q23 3 23 5V16Q23 18 21 18H3Q1 18 1 16V5Q1 3 3 3Z M12 18V22M7 22H17"/>
+                                    <ComboBox Grid.Column="1" x:Name="Screens" SelectionChanged="ScreenChanged" AutomationProperties.Name="{DynamicResource Text.CaptureDisplay}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.MicLabel}" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <Button x:Name="MicButton" Style="{StaticResource Icon}" HorizontalAlignment="Left" Foreground="{StaticResource Red}" Click="MicClick" AutomationProperties.Name="{DynamicResource Text.Mic}">
+                                        <Path x:Name="MicSymbol" Style="{StaticResource Line}" Width="23" Height="23" Data="M1 1L23 23M9 5V4Q9 1 12 1Q15 1 15 4V11M9 10V12Q9 15 12 15Q13 15 14 14M5 10V12A7 7 0 0 0 17 17M19 12V10M12 19V23M8 23H16"/>
+                                    </Button>
+                                    <ComboBox Grid.Column="1" x:Name="Mics" SelectionChanged="MicChanged" DropDownOpened="RefreshMics" AutomationProperties.Name="{DynamicResource Text.Source}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="GalleryBox" Style="{StaticResource Card}" Margin="0,17,0,0" Height="119" Padding="10,5,10,10" PreviewMouseWheel="GalleryScroll">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="33"/><RowDefinition/></Grid.RowDefinitions>
+                                <Button x:Name="Prev" Style="{StaticResource Icon}" Width="28" Height="26" HorizontalAlignment="Left" Click="PreviousClick" ToolTip="{DynamicResource Text.Newer}">
+                                    <Path Style="{StaticResource Line}" Width="8" Height="13" Data="M8 0L1 7 8 14"/>
+                                </Button>
+                                <Button x:Name="GalleryOpen" Style="{StaticResource Icon}" Width="118" Height="29" Click="OpenFolder" ToolTip="{DynamicResource Text.OpenGallery}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{DynamicResource Text.Gallery}" FontSize="12.5" FontWeight="SemiBold"/>
+                                        <Path Style="{StaticResource Line}" Width="14" Height="14" StrokeThickness="1.25" Margin="8,1,0,0" Data="M1 3H8L11 6H21V19H1ZM1 9H21"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="Next" Style="{StaticResource Icon}" Width="28" Height="26" HorizontalAlignment="Right" Click="NextClick" ToolTip="{DynamicResource Text.Older}">
+                                    <Path Style="{StaticResource Line}" Width="8" Height="13" Data="M1 0L8 7 1 14"/>
+                                </Button>
+                                <UniformGrid Grid.Row="1" Rows="1" Columns="4" x:Name="Gallery"/>
+                                <Border x:Name="Empty" Grid.Row="1" CornerRadius="8" Background="#38000000" Margin="1,3,1,1">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <Path Style="{StaticResource Line}" Width="20" Height="18" Stroke="#9DB4A1" StrokeThickness="1.4" Margin="0,0,10,0" Data="M2 3H22V21H2ZM2 17L9 10 15 16 18 13 22 17M15 8H16"/>
+                                        <TextBlock Text="{DynamicResource Text.Empty}" Style="{StaticResource Small}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="PrefsPanel" Grid.Row="1" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,11">
+                            <TextBlock FontSize="23" FontWeight="SemiBold" Text="{DynamicResource Text.Settings}"/>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <Button x:Name="Globe" Style="{StaticResource Icon}" Click="LanguageClick" ToolTip="{DynamicResource Text.Language}" AutomationProperties.Name="{DynamicResource Text.Language}" Margin="0,0,3,0">
+                                    <Path Style="{StaticResource Line}" Width="21" Height="21" StrokeThickness="1.55" Data="M22,12 A10,10 0 1 1 2,12 A10,10 0 1 1 22,12 M16,12 A4,10 0 1 1 8,12 A4,10 0 1 1 16,12 M2,12 H22 M4,6.3 Q12,9 20,6.3 M4,17.7 Q12,15 20,17.7"/>
+                                </Button>
+                                <ComboBox x:Name="Languages" Width="113" SelectionChanged="LanguageChanged" AutomationProperties.Name="{DynamicResource Text.Language}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource Card}" Padding="15,11">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.Length}" Margin="0,0,0,7"/>
+                                <ComboBox x:Name="Durations" SelectionChanged="SettingsChanged"/>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="{DynamicResource Text.Quality}" Margin="0,0,0,7"/>
+                                        <ComboBox x:Name="Rates" SelectionChanged="SettingsChanged"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{DynamicResource Text.Frames}" Margin="0,0,0,7"/>
+                                        <ComboBox x:Name="Fps" SelectionChanged="SettingsChanged"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="Estimate" Margin="0,8,0,0" Style="{StaticResource Small}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="PrefNotice" Text="{DynamicResource Text.Reset}" Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Small}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,9,0,0" Padding="15,10">
+                            <StackPanel>
+                                <CheckBox x:Name="SystemAudio" Content="{DynamicResource Text.System}" Click="SoundClick"/>
+                                <TextBlock Style="{StaticResource Small}" Margin="0,3,0,0" Text="{DynamicResource Text.AudioHelp}" FontSize="12"/>
+                                <CheckBox x:Name="NoiseToggle" Content="{DynamicResource Text.Denoise}" Margin="0,8,0,0" Click="NoiseClick"
+                                          ToolTip="{DynamicResource Text.DenoiseHelp}" AutomationProperties.HelpText="{DynamicResource Text.DenoiseHelp}"/>
+                                <CheckBox x:Name="Boot" Content="{DynamicResource Text.Startup}" Margin="0,8,0,0" Click="BootClick"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,9,0,0" Padding="15,10">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.Folder}"/>
+                                <TextBlock x:Name="Location" Margin="0,3,0,7" Style="{StaticResource Small}"/>
+                                <Button Content="{DynamicResource Text.Choose}" Click="ChooseFolder" FontSize="14" Height="36" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" x:Name="AboutPanel" Visibility="Collapsed">
+                        <TextBlock FontSize="23" FontWeight="SemiBold" Text="{DynamicResource Text.About}" Margin="0,0,0,10"/>
+                        <Border Style="{StaticResource Card}" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Neon}" Text="REVO 1.2"/>
+                                <TextBlock Margin="0,6,0,0" Text="{DynamicResource Text.Author}"/>
+                                <TextBlock x:Name="Encoder" Margin="0,15,0,0" Style="{StaticResource Small}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{DynamicResource Text.Formats}" Style="{StaticResource Small}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,11">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Text.Hotkeys}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,11"/>
+                                <TextBlock x:Name="KeysInfo" LineHeight="24" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="KeyNote" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Margin="3,10,3,0" TextWrapping="Wrap" Style="{StaticResource Small}" Text="{DynamicResource Text.Privacy}"/>
+                        <Button Margin="0,10,0,0" Content="{DynamicResource Text.ExitRevo}" Height="40" FontSize="14" HorizontalContentAlignment="Center" Click="ExitClick"/>
+                    </StackPanel>
+                    <Grid Grid.Row="2" Margin="0,0,0,6">
+                        <TextBlock x:Name="Shortcut" Text="Alt + Z" Style="{StaticResource Small}" HorizontalAlignment="Left"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Style="{StaticResource Icon}" Click="SettingsClick" ToolTip="{DynamicResource Text.Settings}" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Text.Settings}">
+                                <Path Style="{StaticResource Line}" Data="M10 1H14L15 4 17 5 20 4 22 8 20 10V14L22 16 20 20 17 19 15 20 14 23H10L9 20 7 19 4 20 2 16 4 14V10L2 8 4 4 7 5 9 4Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12Z"/>
+                            </Button>
+                            <Button Style="{StaticResource Icon}" Click="AboutClick" ToolTip="{DynamicResource Text.AboutKeys}" AutomationProperties.Name="{DynamicResource Text.About}">
+                                <Path Style="{StaticResource Line}" Data="M23 12A11 11 0 1 1 1 12A11 11 0 1 1 23 12ZM12 11V17M12 7V7.5"/>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="Mode" Style="{StaticResource Small}" HorizontalAlignment="Right" Text="60 FPS"/>
+                    </Grid>
+                    <Border x:Name="Toast" Grid.Row="2" Visibility="Collapsed" Background="#12241A" CornerRadius="9" Padding="10,5" BorderThickness="1" BorderBrush="#375B42" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock x:Name="ToastText" FontSize="12.5" TextWrapping="Wrap" MaxHeight="48" HorizontalAlignment="Center" Foreground="{StaticResource Neon}"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+    </Viewbox>
+</Window>
