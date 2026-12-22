@@ -1,0 +1,48 @@
+<p align="center"><b>English</b> &nbsp; · &nbsp; <a href="docs/README.ru.md">Русский</a> &nbsp; · &nbsp; <a href="docs/README.pl.md">Polski</a></p>
+
+![REVO 1.2 by Lendos](docs/revo-header.svg)
+
+<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases/download/v1.2/REVO-1.2-Setup.exe">Download REVO 1.2 for Windows x64</a></b> &nbsp; · &nbsp; <a href="https://github.com/lendos3000/REVO/releases/tag/v1.2">Release notes &amp; checksum</a></p>
+
+**Press Alt + F10 to save the last five minutes of your screen.** REVO records one monitor on Windows 10 and 11. You can save a replay during a longer recording, even if you only decided to keep the moment after it happened.
+
+**New in 1.2** Switch from a fullscreen game to the desktop and back with Alt + Tab. Your replay history and manual recording stay on the selected monitor. If Windows stops sending frames, the timer turns amber. You can still save the completed segments while REVO reconnects. A clip may skip the missing interval.
+
+<p align="center"><img src="docs/REVO.png" width="540" alt="REVO with instant replay enabled and a running recording timer"></p>
+
+## Save your first clip
+
+1. Download **REVO-1.2-Setup.exe** above. The installer is unsigned and includes .NET and FFmpeg. For an update, save your replay, finish recording and choose **Exit** in the tray.
+2. Run setup. Choose an empty folder on a local drive or keep `%LOCALAPPDATA%\Programs\REVO`. For updates, keep the existing location. Select **Install**. REVO starts automatically. You can delete the setup file afterwards.
+3. Press **Alt + Z** and choose a display. Open [Settings](docs/settings.png) and use the globe to switch between English, Русский and Polski. English is the default.
+4. After a few seconds, press **Alt + F10**. Open the gallery and scroll through your clips with the mouse wheel. By default REVO saves files under `Videos\REVO`, grouped by game or desktop.
+
+> On first launch, **instant replay, system audio and startup with Windows are on**. The microphone is muted. Everything visible on the selected display, including the REVO panel, can appear in the video. Turn off instant replay before opening private content.
+
+## Shortcuts
+
+| Keys | Action |
+| --- | --- |
+| **Alt + Z** | Show or hide the panel |
+| **Alt + F10** | Save up to five minutes of replay |
+| **Alt + F9** | Start or stop a manual recording |
+| **Alt + F1** | Save a PNG screenshot with the panel hidden |
+
+If another app has claimed a shortcut, open **ⓘ** to see the active bindings. Some games require windowed or borderless mode.
+
+## Picture and sound
+
+- **Display** — Portrait and landscape monitors keep their aspect ratio. Pick 30 or 60 FPS and adjust the bitrate in Settings. REVO uses NVIDIA NVENC when available and can fall back to software H.264. Performance depends on your hardware.
+- **Audio** — REVO captures accessible Windows playback devices across apps and monitors. You can hear the game and a call together. In an editor, choose any of the three stereo AAC tracks in the MP4 file — Mix (default), System or Microphone. Routing the same sound to multiple devices can double it.
+- **Microphone** — Select an input and click the red microphone to unmute. Local noise suppression reduces steady hiss. It only affects REVO recordings and cannot reliably separate speakers. Switch it off for unprocessed voice.
+- **Storage** — Change the gallery folder in Settings. Temporary segments use `%LOCALAPPDATA%\REVO\Buffer`. Allow room for those files and the final MP4. **Save your replay before changing the display, frame rate or bitrate**, as these changes restart the buffer.
+
+## Remove REVO
+
+Finish recording and exporting, then save any replay you want to keep. In **Settings → Apps**, open **Installed apps** on Windows 11 or **Apps & features** on Windows 10. Select **REVO 1.2 → Uninstall**. Recordings, screenshots and preferences stay on disk. To move the app to another drive, uninstall it first and run setup again.
+
+## Build and license
+
+[Build the installer and run checks](docs/Building.md) · [FFmpeg build details](docs/FFmpeg-build.txt) · [NAudio license](NAudio-LICENSE.txt)
+
+REVO is [source-available](LICENSE). You can use it at home or at work, modify the code and share copies for free with the license and copyright notices. **Selling REVO, modified builds, access to the software or products that substantially copy its protected design is prohibited.** You can monetize your own recordings, screenshots and streams. Third-party components retain their own licenses.
