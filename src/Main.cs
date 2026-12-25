@@ -16,9 +16,20 @@ internal static class Program
     [STAThread] public static void Main(string[] args)
     {
 #if SELFTEST
-        if(args.Length>1&&args[0]=="--check-reconnect"){
+        if(args.Length>1&&(args[0]=="--probe-output"||args[0]=="--check-routing")){
+            Options.Home=args[1];Directory.CreateDirectory(Options.Home);
+            try{
+                if(args[0]=="--probe-output")Diagnostics.ProbeOutput(args[1]).GetAwaiter().GetResult();
+                else Diagnostics.CheckRouting(args[1]);
+            }catch(Exception e){Options.Log(e.ToString());Environment.ExitCode=1;}
+            return;
+        }
+        if(args.Length>1&&(args[0]=="--check-reconnect"||args[0]=="--check-outputs")){
             Options.Home=args[1];
-            try{Diagnostics.Reconnect(args[1]).GetAwaiter().GetResult();}
+            try{
+                if(args[0]=="--check-outputs")Diagnostics.CheckOutputs(args[1]).GetAwaiter().GetResult();
+                else Diagnostics.Reconnect(args[1]).GetAwaiter().GetResult();
+            }
             catch(Exception e){Options.Log(e.ToString());Environment.ExitCode=1;}
             return;
         }

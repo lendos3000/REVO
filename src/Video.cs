@@ -24,7 +24,7 @@ internal static class Video
         img.Save(file,ImageFormat.Png);
     }
 
-    public static async Task Export(string dir,List<Part> parts,string destination,double limit,Action<double> report)
+    public static async Task Export(string dir,List<Part> parts,string destination,double limit,Action<double> report,bool separateTracks=false)
     {
         if(parts.Count==0) throw new InvalidOperationException(L.T("BufferEmpty"));
         string manifest=Path.Combine(dir,Guid.NewGuid().ToString("N")+".ffconcat");
@@ -37,9 +37,13 @@ internal static class Video
         try {
             await File.WriteAllTextAsync(manifest,list.ToString(),new UTF8Encoding(false));
             var args=new List<string>{"-hide_banner","-nostdin","-loglevel","error","-nostats","-progress","pipe:1","-stats_period","0.1",
-                "-f","concat","-safe","1","-i",manifest,"-map","0:v:0","-map","0:a?","-c","copy","-bsf:a","aac_adtstoasc",
-                "-metadata:s:a:0","handler_name=Mix","-metadata:s:a:1","handler_name=System","-metadata:s:a:2","handler_name=Microphone",
-                "-disposition:a:0","default","-disposition:a:1","0","-disposition:a:2","0"};
+                "-f","concat","-safe","1","-i",manifest,"-map","0:v:0","-map","0:a:0","-c","copy","-bsf:a","aac_adtstoasc",
+                "-metadata:s:a:0","handler_name=Mix","-disposition:a:0","default"};
+            // Some players remember the last selected track or take the last stream.
+            // Keep the combined track mandatory and export stems only on request.
+            if(separateTracks)args.AddRange(["-map","0:a:1","-map","0:a:2",
+                "-metadata:s:a:1","handler_name=System","-metadata:s:a:2","handler_name=Microphone",
+                "-disposition:a:1","0","-disposition:a:2","0"]);
             double length=parts.Sum(p=>p.Length);
             if(limit>0) {
                 length=Math.Min(length,limit);
@@ -131,7 +135,7 @@ internal static class Video
                             var parts=ReadJournal(journal);
                             if(parts.Count>0){
                                 var target=settings.Target(L.T("Recovered"),L.T("Recording"));
-                                await Export(dir,parts,target,0,_=>{});
+                                await Export(dir,parts,target,0,_=>{},settings.SeparateTracks);
                                 report(L.T("RecoveredOk"),false);
                             }
                             Remove(journal);
@@ -194,11 +198,14 @@ internal sealed class Recorder
         sound=new Sound(warn,test);
         worker=Task.Run(Run);
     }
+    public bool SystemReady=>sound.SystemReady;
+    public float SystemLevel=>sound.SystemLevel;
+    public float MicLevel=>sound.MicLevel;
     public bool MicReady=>sound.MicReady;
     public void SetNoiseSuppression(bool enabled)=>sound.SuppressNoise=enabled;
     public void Audio(){
         SetNoiseSuppression(settings.NoiseSuppression);
-        sound.Configure(settings.SystemSound,settings.MicOn,settings.Microphone);
+        sound.Configure(settings.SystemSound,settings.MicOn,settings.Microphone,settings.OutputId);
     }
     public void UpdateDisplay(MonitorInfo? target)
     {
@@ -288,7 +295,13 @@ internal sealed class Recorder
         var log=new StringBuilder();
         proc.ErrorDataReceived+=(_,e)=>{if(e.Data!=null && log.Length<4000)log.AppendLine(e.Data);};
         proc.BeginErrorReadLine();
-        var audio=Task.Run(()=>sound.Pump(proc.StandardInput.BaseStream,send.Token));
+        var audio=Task.Run(async ()=>{
+            try {await sound.Pump(proc.StandardInput.BaseStream,send.Token);}
+            finally {
+                // A failed pipe must not leave the video encoder waiting forever.
+                if(!send.IsCancellationRequested)try{if(!proc.HasExited)proc.Kill();}catch(InvalidOperationException){}
+            }
+        });
         bool timeout=false;
         try{
             while(!cancel.IsCancellationRequested){
@@ -356,7 +369,7 @@ internal sealed class Recorder
                     attempt=cycles=0;
                     warned=false;
                 }else if(++attempt>=plans.Length){
-                    if(counter==0&&!Recording){fatal(L.T("Lost"));return;}
+
                     if(!warned){warning(L.T("WaitDisplay"));warned=true;}
                     attempt=0;
                     cycles=Math.Min(cycles+1,5);
@@ -414,7 +427,7 @@ internal sealed class Recorder
                 foreach(var part in chosen){part.Pins++;if(recording)part.Recording=false;}
             }
             progress(.08);
-            await Video.Export(dir,chosen,target,recording?0:settings.Seconds,progress);
+            await Video.Export(dir,chosen,target,recording?0:settings.Seconds,progress,settings.SeparateTracks);
             success=true;
         }finally{
             lock(gate){

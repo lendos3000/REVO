@@ -21,10 +21,13 @@ internal class Options
     public string Storage {get;set;} = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),"REVO");
     public string Display {get;set;} = "";
     public string Microphone {get;set;} = "";
+    public string OutputId {get;set;} = "";
+    public string OutputName {get;set;} = "";
     public bool MicOn {get;set;} = false;
     public bool Replay {get;set;} = true;
     public bool NoiseSuppression {get;set;} = true;
     public bool SystemSound {get;set;} = true;
+    public bool SeparateTracks {get;set;} = false;
     public int Fps {get;set;} = 60;
     public int Seconds {get;set;} = 300;
     public int Mbps {get;set;} = 16;

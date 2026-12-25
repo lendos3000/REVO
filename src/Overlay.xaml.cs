@@ -51,9 +51,10 @@ internal partial class Overlay:Window
         if(monitors.Length==0) throw new Exception(L.T("NoDisplay"));
         monitor=monitors.FirstOrDefault(m=>m.Name==options.Display)??monitors.FirstOrDefault(m=>m.Primary)??monitors.First();
         Screens.ItemsSource=monitors;Screens.SelectedItem=monitor;
-        LoadMics();
+        LoadMics();LoadOutputs();
         LoadChoices();
         NoiseToggle.IsChecked=options.NoiseSuppression;
+        TrackToggle.IsChecked=options.SeparateTracks;
         SystemAudio.IsChecked=options.SystemSound;Boot.IsChecked=options.Startup;ReplaySwitch.IsChecked=options.Replay;
         RecordButton.ToolTip=L.T("Start");
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){if(MainPanel.IsVisible)Dismiss();else ShowPage(MainPanel);e.Handled=true;}};
@@ -79,7 +80,7 @@ internal partial class Overlay:Window
         try{
             options.Language=L.Codes[Languages.SelectedIndex];
             L.Select(options.Language);L.Apply(Resources);
-            LoadChoices();LoadMics();UpdateMic();
+            LoadChoices();LoadMics();UpdateMic();LoadOutputs();
             var items=Screens.ItemsSource;Screens.ItemsSource=null;Screens.ItemsSource=items;Screens.SelectedItem=monitor;
             foreach(var id in Enumerable.Range(1,4))if(!keys.ContainsKey(id)&&!(id==1&&keys.ContainsKey(10))&&binds.ContainsKey(id))binds[id]=L.T("ViaTray");
             if(binds.Count>=4)UpdateKeys();
@@ -202,8 +203,8 @@ internal partial class Overlay:Window
         if(hwnd==IntPtr.Zero)return;
         var screen=Forms.Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==monitor.Name);
         var r=screen?.WorkingArea??monitor.Bounds;
-        double scale=Math.Min(VisualTreeHelper.GetDpi(this).DpiScaleY,Math.Min(r.Height/706.0,r.Width/388.0));
-        int h=(int)Math.Round(706*scale),w=(int)Math.Round(388*scale);
+        double scale=Math.Min(VisualTreeHelper.GetDpi(this).DpiScaleY,Math.Min(r.Height/CanvasRoot.Height,r.Width/CanvasRoot.Width));
+        int h=(int)Math.Round(CanvasRoot.Height*scale),w=(int)Math.Round(CanvasRoot.Width*scale);
         Native.SetWindowPos(hwnd,new IntPtr(-1),r.X,r.Y+(r.Height-h)/2,w,h,0x10);
     }
     void Toggle(){if(IsVisible&&!slidingOut)Dismiss();else Present();}
@@ -233,6 +234,47 @@ internal partial class Overlay:Window
             if(recorder==null&&options.Replay&&!saving)Begin();
         }catch(Exception ex){Error(ex);}finally{updating=false;}
     }
+    void LoadOutputs()
+    {
+        bool old=updating;updating=true;
+        try{
+            var devices=Playback.Devices();
+            var selected=devices.FirstOrDefault(item=>string.Equals(item.Id,options.OutputId,StringComparison.OrdinalIgnoreCase));
+            if(selected==null&&!string.IsNullOrEmpty(options.OutputId)){
+                var name=string.IsNullOrWhiteSpace(options.OutputName)?"":" · "+options.OutputName;
+                selected=new Playback(options.OutputId,L.T("Disconnected")+name,false);
+                devices.Add(selected);
+            }
+            Outputs.ItemsSource=devices;
+            Outputs.SelectedItem=selected??devices[0];
+            Outputs.ToolTip=Outputs.SelectedItem.ToString();
+        }finally{updating=old;}
+        UpdateOutput();
+    }
+    void RefreshOutputs(object? sender,EventArgs e)=>LoadOutputs();
+    void OutputChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(updating||Outputs.SelectedItem is not Playback item)return;
+        options.OutputId=item.Id;
+        options.OutputName=item.Id==""?"":item.Label;
+        Outputs.ToolTip=item.Label;
+        ApplyAudio();
+    }
+    void OutputClick(object sender,RoutedEventArgs e)
+    {
+        options.SystemSound=!options.SystemSound;
+        SystemAudio.IsChecked=options.SystemSound;
+        ApplyAudio();
+    }
+    void UpdateOutput()
+    {
+        bool enabled=options.SystemSound;
+        bool waiting=enabled&&(recorder is {SystemReady:false}||Outputs.SelectedItem is Playback{Available:false});
+        OutputButton.Foreground=waiting?Brushes.Goldenrod:enabled?neon:red;
+        OutputButton.ToolTip=L.T(!enabled?"OutputOff":waiting?"OutputWaiting":"OutputOn");
+        OutputSlash.Visibility=enabled?Visibility.Collapsed:Visibility.Visible;
+        OutputBar.ScaleX=enabled&&!waiting&&recorder is {Active:true} r?MeterScale(r.SystemLevel):0;
+    }
     void LoadMics()
     {
         bool old=updating;updating=true;
@@ -257,13 +299,18 @@ internal partial class Overlay:Window
     void ApplyAudio()
     {
         try{recorder?.Audio();}catch(Exception e){Error(e);}
-        UpdateMic();Write();
+        UpdateMic();UpdateOutput();Write();
     }
     void MicClick(object s,RoutedEventArgs e){options.MicOn=!options.MicOn;ApplyAudio();}
     void MicChanged(object s,SelectionChangedEventArgs e)
     {
         if(updating||Mics.SelectedItem is not Microphone mic)return;
         options.Microphone=mic.Id;Mics.ToolTip=mic.Label;ApplyAudio();
+    }
+    void TracksClick(object sender,RoutedEventArgs e)
+    {
+        options.SeparateTracks=TrackToggle.IsChecked==true;
+        Write();
     }
     void NoiseClick(object sender,RoutedEventArgs e)
     {
@@ -295,8 +342,24 @@ internal partial class Overlay:Window
         if(reinit)await Restart();else recorder?.Replay(options.Replay);
         RefreshControls();
     }
+    static double MeterScale(float level)=>level>.0001f?Math.Clamp(1+Math.Log10(level)/3,0,1):0;
+    void UpdateMeters()
+    {
+        var running=recorder is {Active:true};
+        void ShowLevel(TextBlock label,ScaleTransform bar,string name,bool enabled,bool ready,float level)
+        {
+            bool waiting=enabled&&running&&!ready;
+            label.Text=name+(!enabled?" · "+L.T("Off"):waiting?" …":"");
+            label.Foreground=waiting?Brushes.Goldenrod:(Brush)FindResource("Faint");
+            label.ToolTip=waiting?L.T("Connecting"):!running?L.T("CaptureOff"):L.T("AudioHelp");
+            bar.ScaleX=enabled&&running&&ready?MeterScale(level):0;
+        }
+        ShowLevel(SystemLabel,SystemBar,"Windows",options.SystemSound,recorder?.SystemReady==true,recorder?.SystemLevel??0);
+        ShowLevel(VoiceLabel,VoiceBar,L.T("Mic"),options.MicOn,recorder?.MicReady==true,recorder?.MicLevel??0);
+    }
     void UpdatePrefs()
     {
+        UpdateMeters();
         Location.Text=options.Storage;Location.ToolTip=options.Storage;
         Estimate.Text=string.Format(L.T("Buffer"),(options.Mbps+.58)*options.Seconds/8,monitor.Bounds.Width,monitor.Bounds.Height);
         Mode.Text=options.Fps+" FPS";
@@ -370,6 +433,13 @@ internal partial class Overlay:Window
     void Tick(object? sender,EventArgs e)
     {
         tick++;
+        if(PrefsPanel.IsVisible)UpdateMeters();
+        if(MainPanel.IsVisible){
+            if(tick%8==0&&options.SystemSound&&options.OutputId!=""&&!Outputs.IsDropDownOpen&&
+                recorder is {} r&&Outputs.SelectedItem is Playback selected&&selected.Available!=r.SystemReady)
+                LoadOutputs();
+            else UpdateOutput();
+        }
         if(retry!=default&&DateTime.UtcNow>retry&&!busy&&!saving){
             retry=default;if(recorder==null&&options.Replay)Begin();
         }

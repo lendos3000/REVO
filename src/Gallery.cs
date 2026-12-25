@@ -77,18 +77,18 @@ internal partial class Overlay
     {
         Directory.CreateDirectory(folder);
         options.Storage=@"Videos\REVO";
-        var sideBySide=new RenderTargetBitmap(802,738,96,96,PixelFormats.Pbgra32);
+        var sideBySide=new RenderTargetBitmap(802,827,96,96,PixelFormats.Pbgra32);
         void Draw(string name){
-            CanvasRoot.Measure(new Size(388,706));CanvasRoot.Arrange(new Rect(0,0,388,706));CanvasRoot.UpdateLayout();
+            CanvasRoot.Measure(new Size(388,795));CanvasRoot.Arrange(new Rect(0,0,388,795));CanvasRoot.UpdateLayout();
             if(name is "panel" or "recording"){
                 var previewPane=new DrawingVisual();
                 using(var dc=previewPane.RenderOpen()){
-                    if(name=="panel")dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(10,14,12)),null,new Rect(0,0,802,738));
-                    dc.DrawRectangle(new VisualBrush(CanvasRoot),null,new Rect(name=="panel"?22:414,16,388,706));
+                    if(name=="panel")dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(10,14,12)),null,new Rect(0,0,802,827));
+                    dc.DrawRectangle(new VisualBrush(CanvasRoot),null,new Rect(name=="panel"?22:414,16,388,795));
                 }
                 sideBySide.Render(previewPane);
             }
-            var img=new RenderTargetBitmap(388,706,96,96,PixelFormats.Pbgra32);
+            var img=new RenderTargetBitmap(388,795,96,96,PixelFormats.Pbgra32);
             img.Render(CanvasRoot);
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(img));
             using var stream=File.Create(Path.Combine(folder,name+".png"));encoder.Save(stream);
@@ -112,6 +112,26 @@ internal partial class Overlay
         options.MicOn=true;UpdateMic();
         if(Screens.Items.Count>1){updating=true;Screens.SelectedIndex=1;updating=false;}
         Draw("recording");
+        // Exercise the real bindings without starting a recorder, touching
+        // the user's settings, or exporting any device names.
+        if(Outputs.Items.Count>1){
+            Outputs.SelectedIndex=1;
+            var chosen=(Playback)Outputs.SelectedItem;
+            if(chosen.Id==""||chosen.Id!=options.OutputId)throw new IOException("Output selection");
+            Languages.SelectedIndex=2;
+            if(Outputs.SelectedItem is not Playback same||same.Id!=chosen.Id)throw new IOException("Lost output on language change");
+        }
+        options.OutputId="synthetic-missing-output";options.OutputName="Test";LoadOutputs();
+        if(Outputs.SelectedItem is not Playback{Available:false}||options.OutputId!="synthetic-missing-output")
+            throw new IOException("Missing output was not retained");
+        Outputs.SelectedIndex=0;
+        if(options.OutputId!="")throw new IOException("Could not switch back to all outputs");
+        OutputClick(this,new RoutedEventArgs());
+        if(SystemAudio.IsChecked!=false||options.SystemSound||OutputSlash.Visibility!=Visibility.Visible)
+            throw new IOException("Output mute not synced");
+        SystemAudio.IsChecked=true;SoundClick(this,new RoutedEventArgs());
+        if(!options.SystemSound||OutputSlash.Visibility!=Visibility.Collapsed)throw new IOException("Settings mute not synced");
+        File.WriteAllText(Path.Combine(folder,"bindings.txt"),$"PASS: {Outputs.Items.Count-1} playback endpoints, selection, missing output, mute and language switch");
         var pair=new PngBitmapEncoder();pair.Frames.Add(BitmapFrame.Create(sideBySide));
         using var output=File.Create(Path.Combine(folder,"REVO.png"));pair.Save(output);
     }

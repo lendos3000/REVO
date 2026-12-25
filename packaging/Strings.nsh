@@ -1,7 +1,7 @@
 ﻿; Windows chooses the language of Setup. REVO has its own language preference.
-LangString SetupTitle ${LANG_ENGLISH} "Install REVO 1.2"
-LangString SetupTitle ${LANG_RUSSIAN} "Установка REVO 1.2"
-LangString SetupTitle ${LANG_POLISH} "Instalacja REVO 1.2"
+LangString SetupTitle ${LANG_ENGLISH} "Install REVO 1.4"
+LangString SetupTitle ${LANG_RUSSIAN} "Установка REVO 1.4"
+LangString SetupTitle ${LANG_POLISH} "Instalacja REVO 1.4"
 LangString SetupSubtitle ${LANG_ENGLISH} "Choose a new or empty installation folder."
 LangString SetupSubtitle ${LANG_RUSSIAN} "Выберите диск и пустую папку для установки."
 LangString SetupSubtitle ${LANG_POLISH} "Wybierz dysk i pusty folder instalacji."

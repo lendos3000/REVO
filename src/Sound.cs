@@ -1,6 +1,4 @@
 using NAudio.CoreAudioApi;
-using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
 
 namespace Revo;
 internal record Microphone(string Id, string Label)
@@ -21,53 +19,8 @@ internal record Microphone(string Id, string Label)
 internal sealed class Sound:IDisposable
 {
     const int Rate=48000, Step=20, Count=Rate*Step/1000*2;
-    sealed record Choice(bool System,bool Mic,string Id);
-    sealed class Input:IDisposable
-    {
-        readonly MMDevice device;
-        readonly WasapiCapture capture;
-        readonly BufferedWaveProvider buffer;
-        readonly ISampleProvider reader;
-        readonly float[] samples;
-        public volatile bool Failed;
-        public readonly string Id;
-        public long Packets;
-        public Input(MMDevice source,bool mic)
-        {
-            device=source;
-            Id=source.ID;
-            capture=mic?new WasapiCapture(device,true,40):new WasapiLoopbackCapture(device);
-            try {
-                var format=capture.WaveFormat;
-                buffer=new BufferedWaveProvider(format){BufferDuration=TimeSpan.FromMilliseconds(450),DiscardOnBufferOverflow=true,ReadFully=true};
-                reader=buffer.ToSampleProvider();
-                if(format.SampleRate!=Rate)reader=new WdlResamplingSampleProvider(reader,Rate);
-                samples=new float[Count/2*format.Channels];
-                capture.DataAvailable+=(_,e)=>{
-                    if(e.BytesRecorded<=0)return;
-                    if(buffer.BufferedDuration.TotalMilliseconds>250) buffer.ClearBuffer();
-                    buffer.AddSamples(e.Buffer,0,e.BytesRecorded);
-                    Interlocked.Increment(ref Packets);
-                };
-                capture.RecordingStopped+=(_,e)=>{Failed=true;if(e.Exception!=null)Options.Log(e.Exception.ToString());};
-                capture.StartRecording();
-            } catch {capture.Dispose();throw;}
-        }
-        // Only managed sample buffers are touched by the pipe writer.
-        public void Add(float[] stereo)
-        {
-            if(Failed)return;
-            try {
-                int channels=reader.WaveFormat.Channels;
-                int n=reader.Read(samples,0,samples.Length);
-                for(int i=0,k=0;i+channels<=n;i+=channels,k+=2) {
-                    float center=channels>=3?samples[i+2]*0.7f:0;
-                    stereo[k]+=samples[i]+center;
-                    stereo[k+1]+=samples[i+(channels>1?1:0)]+center;
-                }
-            }catch(Exception e){Failed=true;Options.Log(e.ToString());}
-        }
-        public void Dispose(){try{capture.Dispose();}catch{}try{device.Dispose();}catch{}}
+    sealed record Choice(PlaybackRoute Route,bool Mic,string Id){
+        public bool System=>Route.Enabled;
     }
     readonly Action<string> warn;
     readonly bool test;
@@ -75,89 +28,132 @@ internal sealed class Sound:IDisposable
     readonly Thread? thread;
     volatile bool closed;
     public volatile bool SuppressNoise;
-    volatile Choice choice=new(false,false,"");
-    volatile Input[] outputs=[];
-    volatile Input? mic;
-    public bool MicReady=>mic is {Failed:false} ready && (choice.Id==""||choice.Id==ready.Id);
+    volatile Choice choice=new(new(false,""),false,"");
+    volatile AudioInput[] outputs=[];
+    volatile AudioInput? mic,mix;
+    public volatile float SystemLevel,MicLevel;
+    public bool SystemReady{
+        get{
+            var route=choice.Route;
+            if(route.All&&mix is {Ready:true})return true;
+            foreach(var input in outputs)if(route.Allows(input.Id)&&input.Ready)return true;
+            return false;
+        }
+    }
+    public bool MicReady=>choice.Mic&&mic is {Ready:true} ready&&(choice.Id==""||choice.Id==ready.Id);
 #if SELFTEST
-    internal int OutputCount=>outputs.Length;
+    internal int OutputCount=>outputs.Count(i=>i.Ready);
     internal long Packets=>mic is {} m?Interlocked.Read(ref m.Packets):0;
+    internal volatile float AppTone,DeviceTone,SelectedTone;
+    static float Tone(float[] data){
+        // Amplitude of the 650 Hz probe over one 20 ms stereo block.
+        double x=0,y=0;
+        for(int i=0;i<data.Length;i+=2){
+            double angle=i*Math.PI*650/48000;
+            x+=data[i]*Math.Cos(angle);y+=data[i]*Math.Sin(angle);
+        }
+        return (float)(Math.Sqrt(x*x+y*y)/480);
+    }
+    internal bool MixReady=>mix is {Ready:true};
 #endif
     public Sound(Action<string> warning,bool synthetic=false){
         warn=warning;test=synthetic;
         if(!test){
-            thread=new Thread(Manage){IsBackground=true,Name="REVO WASAPI"};
+            thread=new Thread(Manage){IsBackground=true,Name="REVO audio devices"};
             thread.SetApartmentState(ApartmentState.MTA);
             thread.Start();
         }
     }
-    public void Configure(bool enabled,bool useMic,string id){
+    public void Configure(bool enabled,bool useMic,string id,string outputId=""){
         if(closed)return;
-        choice=new(enabled,useMic,id);
+        choice=new(new(enabled,outputId),useMic,id);
         try{changed.Set();}catch(ObjectDisposedException){}
     }
-    // Own all endpoint enumeration, selection and disposal on one MTA thread.
+    void EndpointChanged(string? id)
+    {
+        if(closed)return;
+        if(!string.IsNullOrEmpty(id)){
+            foreach(var input in outputs)
+                if(string.Equals(input.Id,id,StringComparison.OrdinalIgnoreCase))input.Restart();
+            if(mic is {} m&&string.Equals(m.Id,id,StringComparison.OrdinalIgnoreCase))m.Restart();
+        }
+        try{changed.Set();}catch(ObjectDisposedException){}
+    }
     void Manage()
     {
-        var open=new Dictionary<string,Input>(StringComparer.OrdinalIgnoreCase);
-        var failures=new HashSet<string>();
-        bool waiting=false,noOutput=false;
+        var open=new Dictionary<string,AudioInput>(StringComparer.OrdinalIgnoreCase);
+        int noInput=0,noOutput=0;
+        bool errors=false;
+        MMDeviceEnumerator? notifications=null;
+        var watcher=new EndpointNotifications(EndpointChanged);
+        bool watching=false;
         try{
+            try{
+                notifications=new MMDeviceEnumerator();
+                Marshal.ThrowExceptionForHR(notifications.RegisterEndpointNotificationCallback(watcher));
+                watching=true;
+            }catch(Exception e){Options.Log($"Audio notifications unavailable, using polling: {e.Message}");}
             while(!closed){
                 var desired=choice;
+                if(!desired.Route.All){
+                    var old=mix;mix=null;old?.Dispose();
+                }else if(mix==null&&ProcessLoopback.Supported)mix=new AudioInput(AudioKind.Applications);
+                if(!desired.System){
+                    outputs=[];
+                    foreach(var source in open.Values)source.Dispose();
+                    open.Clear();
+                }
+
+                if(mic is {} prev&&(!desired.Mic||desired.Id!=""&&desired.Id!=prev.Id)){
+                    mic=null;prev.Dispose();
+                }
                 try{
-                    using var devices=new MMDeviceEnumerator();
-                    Input? Open(string id,bool isMic){
-                        MMDevice? device=null;
-                        try{
-                            device=devices.GetDevice(id);
-                            if(device.State!=DeviceState.Active)return null;
-                            var input=new Input(device,isMic);
-                            device=null;failures.Remove(id);return input;
-                        }catch(Exception e){if(failures.Add(id))Options.Log(e.ToString());return null;}
-                        finally{device?.Dispose();}
-                    }
-                    string selected=desired.Id;
-                    if(desired.Mic&&selected==""){
-                        try{
-                            using var def=devices.GetDefaultAudioEndpoint(DataFlow.Capture,Role.Multimedia);
-                            selected=def.ID;
-                        }catch{selected="";}
-                    }
-                    if(mic is {} old&&(!desired.Mic||selected!=old.Id||old.Failed)){
-                        mic=null;old.Dispose();
-                    }
-                    if(desired.Mic&&mic==null&&selected!=""&&!closed)mic=Open(selected,true);
-                    var current=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    if(desired.System){
-                        foreach(var dev in devices.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active)){
-                            using(dev)current.Add(dev.ID);
+                    if(desired.Mic||desired.System){
+                        using var devices=new MMDeviceEnumerator();
+                        if(desired.Mic){
+                            string selected=desired.Id;
+                            if(selected==""){
+                                try{
+                                    using var def=devices.GetDefaultAudioEndpoint(DataFlow.Capture,Role.Multimedia);
+                                    selected=def.ID;
+                                }catch{selected="";}
+                            }
+                            if(mic is {} old&&selected!=old.Id){
+                                mic=null;old.Dispose();
+                            }
+                            if(mic==null&&selected!=""&&!closed&&choice==desired)
+                                mic=new AudioInput(AudioKind.Microphone,selected);
+                        }
+                        if(desired.System){
+                            var current=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            foreach(var device in devices.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active)){
+                                using(device){try{var id=device.ID;if(desired.Route.Allows(id))current.Add(id);}catch{}}
+                            }
+                            foreach(var (id,input) in open.ToArray()){
+                                if(current.Contains(id))continue;
+                                open.Remove(id);input.Dispose();
+                            }
+                            foreach(var id in current){
+                                if(closed||choice!=desired)break;
+                                if(!open.ContainsKey(id))open[id]=new AudioInput(AudioKind.Output,id);
+                            }
+                            outputs=open.Values.ToArray();
                         }
                     }
-                    foreach(var (id,input) in open.ToArray()){
-                        if(current.Contains(id)&&!input.Failed)continue;
-                        open.Remove(id);input.Dispose();
-                    }
-                    foreach(var id in current){
-                        if(closed||choice!=desired)break;
-                        if(!open.ContainsKey(id)&&Open(id,false) is {} source)open[id]=source;
-                    }
-                    outputs=open.Values.ToArray();
-                    failures.Remove("enumerator");
-                }catch(Exception e){if(failures.Add("enumerator"))Options.Log(e.ToString());}
+                    errors=false;
+                }catch(Exception e){if(!errors)Options.Log(e.Message);errors=true;}
                 if(closed)break;
                 if(choice!=desired)continue;
-                bool need=desired.Mic&&!MicReady;
-                if(need&&!waiting)warn(L.T("NoMic"));
-                if(!need&&waiting&&desired.Mic)warn(L.T("MicBack"));
-                waiting=need;
-                bool missing=desired.System&&outputs.Length==0;
-                if(missing&&!noOutput)warn(L.T("NoAudio"));
-                noOutput=missing;
-                changed.WaitOne(1800);
+                if(desired.Mic&&!MicReady){if(++noInput==4)warn(L.T("NoMic"));}
+                else {if(noInput>=4&&desired.Mic)warn(L.T("MicBack"));noInput=0;}
+                if(desired.System&&!SystemReady){if(++noOutput==4)warn(L.T("NoAudio"));}
+                else noOutput=0;
+                changed.WaitOne(650);
             }
         }finally{
-            var input=mic;mic=null;input?.Dispose();outputs=[];
+            if(watching)try{notifications!.UnregisterEndpointNotificationCallback(watcher);}catch{}
+            notifications?.Dispose();
+            mic?.Dispose();mix?.Dispose();mic=mix=null;outputs=[];
             foreach(var loop in open.Values)loop.Dispose();
             changed.Dispose();
         }
@@ -169,31 +165,53 @@ internal sealed class Sound:IDisposable
             float[] desktop=new float[Count],voice=new float[Count],data=new float[Count*2];
             byte[] bytes=new byte[data.Length*4];
             var filter=new NoiseSuppressor();
+            var router=new AudioRouter();float[] spare=new float[Count];
+            PlaybackRoute previous=default;
 #if SELFTEST
-            var noise=new Random(71);
+            var fixture=test?new SimulatedHeadset():null;
 #endif
             long tick=0;
             while(!cancel.IsCancellationRequested&&!closed){
                 int delay=(int)(tick*Step-clock.ElapsedMilliseconds);
                 if(delay>0) await Task.Delay(delay,cancel).ConfigureAwait(false);
                 var desired=choice;
+                if(previous!=desired.Route){
+                    previous=desired.Route;router=new AudioRouter();SystemLevel=0;
+                }
                 Array.Clear(desktop);Array.Clear(voice);
-                if(desired.System)foreach(var loop in outputs)loop.Add(desktop);
-                Input? source=null;
-                if(desired.Mic&&mic is {Failed:false} input&&(desired.Id==""||input.Id==desired.Id)){
-                    source=input;
-                    input.Add(voice);
-                }
-                object? identity=source;
+                object? identity=null;
 #if SELFTEST
-                if(test)identity=this;
-                if(test)for(int i=0;i<Count;i+=2){
-                    double x=(tick*Count+i)*Math.PI/Rate;
-                    desktop[i]=desktop[i+1]=(float)(.08*Math.Sin(x*440)+.08*Math.Sin(x*660));
-                    voice[i]=voice[i+1]=(float)(.08*Math.Sin(x*880)+.04*(noise.NextDouble()-.5));
+                fixture?.Fill(tick);
+#endif
+                if(desired.System){
+                    Array.Clear(spare);
+                    // Also gate reads: a stale device list may still be visible
+                    // while the management thread is processing a selection.
+                    var primary=desired.Route.All?mix:null;
+                    bool a=primary?.Add(desktop)!=null,b=false;
+                    foreach(var loop in outputs)
+                        if(desired.Route.Allows(loop.Id))b|=loop.Add(spare)!=null;
+#if SELFTEST
+                    if(fixture!=null)fixture.Route(desired.Route,desktop,spare,out a,out b);
+#endif
+                    float m=AudioRouter.Peak(desktop),o=AudioRouter.Peak(spare);
+#if SELFTEST
+                    AppTone=Math.Max(Tone(desktop),AppTone);DeviceTone=Math.Max(Tone(spare),DeviceTone);
+#endif
+                    if(router.Select(a,m,b,o,Environment.TickCount64))Array.Copy(spare,desktop,Count);
+                    if(router.RestartMix)primary?.Restart();
+#if SELFTEST
+                    SelectedTone=Math.Max(Tone(desktop),SelectedTone);
+#endif
                 }
+                if(desired.Mic&&mic is {} input&&(desired.Id==""||input.Id==desired.Id))
+                    identity=input.Add(voice);
+#if SELFTEST
+                if(fixture!=null&&desired.Mic)identity=fixture.Voice(voice);
 #endif
                 filter.Apply(voice,identity,SuppressNoise);
+                SystemLevel=desired.System?Math.Max(SystemLevel*.93f,AudioRouter.Peak(desktop)):0;
+                MicLevel=desired.Mic?Math.Max(MicLevel*.93f,AudioRouter.Peak(voice)):0;
                 for(int i=0;i<Count;i+=2){
                     data[2*i]=Math.Clamp(desktop[i],-1f,1f);
                     data[2*i+1]=Math.Clamp(desktop[i+1],-1f,1f);
