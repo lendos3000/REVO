@@ -120,6 +120,7 @@ internal static class Diagnostics
         try{
             r.StartRecord();
             await WaitUntil(()=>r.Buffered>=3);
+            Check(r.Status==new CaptureStatus(false,true,true),"Replay and REC, no physical mic");
             int before=r.Buffered;
             Note($"Before interruption: {before}, {r.Encoder}");
             // Writer exits with no Windows display notification (DXGI access lost).
@@ -129,6 +130,7 @@ internal static class Diagnostics
             Note($"After writer exit: {r.Buffered}");
             r.UpdateDisplay(null);
             await WaitUntil(()=>r.Reconnecting);
+            Check(r.Status==default,"Offline writer advertised live capture");
             await r.Save(Path.Combine(path,"offline.mp4"),false,_=>{});
             Check(r.Buffered>=before+2&&r.Recording,"Lost history while offline");
             r.TestCpu=true;
@@ -149,7 +151,12 @@ internal static class Diagnostics
             config.SeparateTracks=true;
             await r.Save(Path.Combine(path,"manual.mp4"),true,_=>{});
             Check(!r.Recording,"Manual recording did not stop");
+            Check(r.Status==new CaptureStatus(false,true,false),"REC after export");
             r.Replay(false);Check(r.Buffered==0,"Explicit reset");
+            Check(r.Status==default,"Replay after explicit reset");
+            r.StartRecord();
+            Check(r.Status==new CaptureStatus(false,false,true),"Manual recording alone");
+            await r.Save(Path.Combine(path,"only-rec.mp4"),true,_=>{});
         }finally{await r.Stop();}
         Check(!Directory.EnumerateFiles(path,"*.ts",SearchOption.AllDirectories).Any(),"Segment leak");
         Note("PASS");

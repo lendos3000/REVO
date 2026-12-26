@@ -74,7 +74,11 @@ internal sealed class AudioInput:IDisposable
     readonly ManualResetEvent stop=new(false);
     volatile AudioQueue? current;
     volatile bool restart;
-    public bool Ready=>current!=null;
+    // A microphone can open successfully without ever delivering a packet.
+    // Silent frames still count. A new stream must supply its own first packet.
+    long lastMicPacket=-5000;
+    public bool Ready=>current!=null&&(kind!=AudioKind.Microphone||
+        Environment.TickCount64-Volatile.Read(ref lastMicPacket)<1000);
     public long Packets;
 
     public AudioInput(AudioKind source,string id="")
@@ -143,6 +147,7 @@ internal sealed class AudioInput:IDisposable
         byte[] bytes=new byte[format.BlockAlign*4800];
         if(stop.WaitOne(0))return;
         client.Start();
+        if(mic)Volatile.Write(ref lastMicPacket,-5000);
         current=queue;
         long packetTime=Environment.TickCount64,check=packetTime;
         int missing=0;
@@ -157,7 +162,11 @@ internal sealed class AudioInput:IDisposable
                         if((state&AudioClientBufferFlags.Silent)!=0||pointer==IntPtr.Zero)Array.Clear(bytes,0,count);
                         else Marshal.Copy(pointer,bytes,0,count);
                         queue.Push(bytes,count);
-                        if(frames>0){packetTime=Environment.TickCount64;Interlocked.Increment(ref Packets);}
+                        if(frames>0){
+                            packetTime=Environment.TickCount64;
+                            if(mic)Volatile.Write(ref lastMicPacket,packetTime);
+                            Interlocked.Increment(ref Packets);
+                        }
                     } finally {capture.ReleaseBuffer(frames);}
                 }
                 long now=Environment.TickCount64;

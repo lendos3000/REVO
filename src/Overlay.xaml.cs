@@ -18,6 +18,7 @@ internal partial class Overlay:Window
     readonly Stopwatch clock=new();
     string? recordingFile;
     readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(250)};
+    readonly StatusWindow status=new();
     Forms.NotifyIcon? tray;
     HwndSource? source;
     IntPtr hwnd;
@@ -59,6 +60,8 @@ internal partial class Overlay:Window
         RecordButton.ToolTip=L.T("Start");
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){if(MainPanel.IsVisible)Dismiss();else ShowPage(MainPanel);e.Handled=true;}};
         Closing+=(_,e)=>{if(!allowClose){e.Cancel=true;Dismiss();}};
+        focusTimer.Tick+=(_,_)=>CheckFocus();
+        Deactivated+=(_,_)=>CheckFocus();
         UpdateMic();UpdatePrefs();
         Next.IsEnabled=Prev.IsEnabled=false;
         updating=false;
@@ -124,7 +127,7 @@ internal partial class Overlay:Window
         menu.Items.Add(L.T("Folder"),null,(_,_)=>OpenFolder(null!,null!));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(L.T("Exit"),null,async (_,_)=>await Quit());
-        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO by Lendos",Visible=true,ContextMenuStrip=menu};
+        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO 1.5 by Lendos",Visible=true,ContextMenuStrip=menu};
         tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();};
     }
     void RegisterKeys()
@@ -151,13 +154,14 @@ internal partial class Overlay:Window
     }
     IntPtr WinProc(IntPtr h,int msg,IntPtr wp,IntPtr lp,ref bool handled)
     {
+        if(msg==0x1A)_=Dispatcher.InvokeAsync(status.Place); // WM_SETTINGCHANGE: work area.
         if(msg==0x312){
             int id=wp.ToInt32();
             handled=true;
             Dispatcher.InvokeAsync(async ()=>{
                 try{
                     if(exiting)return;
-                    switch(id){case 10:case 1:Toggle();break;case 2:await ToggleRecord();break;case 3:await Save(false);break;case 4:await Snap();break;}
+                    switch(id){case 10:case 1:Toggle(true);break;case 2:await ToggleRecord();break;case 3:await Save(false);break;case 4:await Snap();break;}
                 }catch(Exception e){Error(e);}
             });
         }
@@ -183,10 +187,13 @@ internal partial class Overlay:Window
         animation.Completed+=(_,_)=>Done();
         Slide.BeginAnimation(TranslateTransform.XProperty,animation,HandoffBehavior.SnapshotAndReplace);
     }
-    void Dismiss(){if(IsVisible&&!slidingOut)MovePanel(false);}
-    public void Present()
+    void Dismiss(){StopWatching();if(IsVisible&&!slidingOut)MovePanel(false);}
+    public void Present()=>ShowPanel(false);
+    void ShowPanel(bool shortcut)
     {
-        if(exiting)return;
+        if(exiting||!Native.IsWindowEnabled(hwnd))return;
+        var origin=Native.GetForegroundWindow();
+        StopWatching();
         bool animate=!IsVisible||slidingOut;
         if(!IsVisible) {
             ShowPage(MainPanel);
@@ -196,6 +203,7 @@ internal partial class Overlay:Window
         }
         Position();if(!preview)Activate();
         if(animate)MovePanel(true);
+        if(shortcut)WatchPanel(origin);
         RefreshGallery();RefreshControls();
     }
     void Position()
@@ -207,7 +215,10 @@ internal partial class Overlay:Window
         int h=(int)Math.Round(CanvasRoot.Height*scale),w=(int)Math.Round(CanvasRoot.Width*scale);
         Native.SetWindowPos(hwnd,new IntPtr(-1),r.X,r.Y+(r.Height-h)/2,w,h,0x10);
     }
-    void Toggle(){if(IsVisible&&!slidingOut)Dismiss();else Present();}
+    void Toggle(bool shortcut=false){
+        if(!Native.IsWindowEnabled(hwnd))return;
+        if(IsVisible&&!slidingOut)Dismiss();else ShowPanel(shortcut);
+    }
     void HideClick(object sender,RoutedEventArgs e)=>Dismiss();
     int displayChange;
     void DisplayEvent(object? s,EventArgs e)=>Dispatcher.InvokeAsync(async ()=>{
@@ -227,6 +238,7 @@ internal partial class Overlay:Window
             // handle, or a briefly missing output. Keep the same session.
             var target=list.FirstOrDefault(m=>m.Name==monitor.Name);
             recorder?.UpdateDisplay(target);
+            status.Place();
             updating=true;Screens.ItemsSource=list;Screens.SelectedItem=target;updating=false;
             if(target==null)return;
             monitor=target;
@@ -299,7 +311,7 @@ internal partial class Overlay:Window
     void ApplyAudio()
     {
         try{recorder?.Audio();}catch(Exception e){Error(e);}
-        UpdateMic();UpdateOutput();Write();
+        UpdateMic();UpdateOutput();UpdateStatus();Write();
     }
     void MicClick(object s,RoutedEventArgs e){options.MicOn=!options.MicOn;ApplyAudio();}
     void MicChanged(object s,SelectionChangedEventArgs e)
@@ -433,6 +445,7 @@ internal partial class Overlay:Window
     void Tick(object? sender,EventArgs e)
     {
         tick++;
+        UpdateStatus();
         if(PrefsPanel.IsVisible)UpdateMeters();
         if(MainPanel.IsVisible){
             if(tick%8==0&&options.SystemSound&&options.OutputId!=""&&!Outputs.IsDropDownOpen&&
@@ -453,8 +466,10 @@ internal partial class Overlay:Window
         // The tray only shows whole seconds. A visible recording blinks at 2 Hz.
         if(tick%4==0||(IsVisible&&recordingFile!=null&&tick%2==0))RefreshControls();
     }
+    void UpdateStatus()=>status.Update(recorder?.Status??default,monitor);
     void RefreshControls()
     {
+        UpdateStatus();
         bool rec=recordingFile!=null;
         int n=recorder?.Buffered??0;
         BufferClock.Text=options.Replay?$"{n/60:00}:{n%60:00} / {options.Seconds/60:00}:{options.Seconds%60:00}":L.T("Off");
@@ -538,15 +553,16 @@ internal partial class Overlay:Window
     async Task Snap()
     {
         if(busy||exiting)return;
-        bool restore=IsVisible&&!slidingOut;
+        bool restore=IsVisible&&!slidingOut&&Native.IsWindowEnabled(hwnd);
+        bool shortcut=focus!=null;
         try{
             var m=monitor;
             var path=options.Target(Native.Game(m),L.T("Snapshot"),".png");
-            if(restore){Hide();await Task.Delay(125);}
+            if(restore){StopWatching();Hide();await Task.Delay(125);}
             await Task.Run(()=>Video.Screenshot(m,path));
-            if(restore)Present();
+            if(restore)ShowPanel(shortcut);
             page=0;RefreshGallery();Notice(L.T("ShotSaved")+Path.GetFileName(Path.GetDirectoryName(path)));
-        }catch(Exception ex){if(restore)Present();Error(ex);}
+        }catch(Exception ex){if(restore)ShowPanel(shortcut);Error(ex);}
     }
 
     void Error(Exception e){Options.Log(e.ToString());Notice(e.Message,true,6200);}
@@ -570,9 +586,10 @@ internal partial class Overlay:Window
     {
         if(exiting)return;
         exiting=true;
+        StopWatching();
         while(busy||saving)await Task.Delay(100);
         if(recordingFile!=null)await Save(true);
-        timer.Stop();SystemEvents.DisplaySettingsChanged-=DisplayEvent;SystemEvents.PowerModeChanged-=PowerEvent;SystemEvents.SessionSwitch-=SessionEvent;
+        timer.Stop();status.Close();SystemEvents.DisplaySettingsChanged-=DisplayEvent;SystemEvents.PowerModeChanged-=PowerEvent;SystemEvents.SessionSwitch-=SessionEvent;
         if(recorder!=null)await recorder.Stop();
         foreach(var key in keys.Keys)Native.UnregisterHotKey(hwnd,key);
         if(tray!=null){tray.Visible=false;tray.Dispose();}

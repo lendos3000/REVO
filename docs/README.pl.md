@@ -1,12 +1,12 @@
 <p align="center"><a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a> &nbsp; · &nbsp; <b>Polski</b></p>
 
-![REVO 1.4 by Lendos](revo-header.svg)
+![REVO 1.5 by Lendos](revo-header.svg)
 
-<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases">Wydania dla Windows x64</a> &nbsp; · &nbsp; <a href="../CHANGELOG.md#polski">Zmiany w wersji 1.4</a></b></p>
+<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases/download/v1.5/REVO-1.5-Setup.exe">Pobierz REVO 1.5 dla systemu Windows x64</a> &nbsp; · &nbsp; <a href="../CHANGELOG.md#polski">Zmiany w wersji 1.5</a></b></p>
 
 **Naciśnij Alt + F10, aby zapisać ostatnie pięć minut z ekranu.** REVO nagrywa jeden wybrany monitor w systemie Windows 10 lub 11. Powtórkę można zapisać również podczas dłuższego nagrania.
 
-**Nowość w wersji 1.4** Między ekranem a mikrofonem znajdziesz sekcję **Słuchawki**. Wybierz jedno wyjście dźwięku lub pozostaw opcję **Wszystkie urządzenia**. Zmiana wyjścia zachowuje nagranie i historię powtórki.
+**Nowość w wersji 1.5** W prawym dolnym rogu wybranego ekranu widać, co nagrywa REVO. Otwórz panel skrótem **Alt + Z** i kliknij w oknie gry, aby go ukryć. Nagrywanie i buforowanie powtórki będą działać dalej.
 
 <p align="center"><img src="pl-panel.png" width="300" alt="Panel REVO z przyciskiem zapisywania powtórki"></p>
 
@@ -30,16 +30,24 @@
 
 Jeśli skrót jest zajęty, sprawdź aktywne skróty w sekcji **ⓘ**. Niektóre gry wymagają trybu okienkowego lub okna bez ramek.
 
+## Co oznaczają ikony
+
+Kolejne ikony od góry oznaczają **mikrofon**, **powtórkę** i **nagrywanie ręczne**. Widać tylko aktywne funkcje. Ikona mikrofonu pozostaje widoczna podczas przerw w mówieniu, dopóki REVO odbiera dane z mikrofonu. Gdy wyłączysz wszystkie funkcje, wskaźnik zniknie.
+
+<p align="center"><img src="overlay.png" width="588" alt="Siedem kombinacji ikon mikrofonu, powtórki i nagrywania w powiększeniu"></p>
+
+Wskaźnik przepuszcza kliknięcia i może być widoczny na nagraniach. Jeśli gra w trybie pełnoekranowym na wyłączność go zasłania, wypróbuj tryb okna bez ramek.
+
 ## Obraz i dźwięk
 
 - **Ekran** — REVO zachowuje proporcje obrazu na monitorach pionowych i poziomych. W ustawieniach wybierz 30 lub 60 klatek na sekundę i przepływność. REVO korzysta z NVIDIA NVENC, gdy jest dostępny. Może też kodować obraz programowo w H.264. Wydajność zależy od sprzętu.
-- **Dźwięk** — Domyślnie plik MP4 zawiera jedną ścieżkę stereo AAC z dźwiękiem systemu i mikrofonu. Włącz **Oddzielne ścieżki audio**, aby dodać dwie ścieżki do montażu. Po odłączeniu wybranego urządzenia REVO czeka na ponowne połączenie i nadal nagrywa obraz oraz dźwięk włączonego mikrofonu.
+- **Dźwięk** — W sekcji **Słuchawki** wybierz jedno wyjście dźwięku lub pozostaw opcję **Wszystkie urządzenia**, aby nagrywać aplikacje korzystające z różnych wyjść. Domyślnie plik MP4 zawiera jedną ścieżkę stereo AAC z dźwiękiem systemu i mikrofonu. Włącz **Oddzielne ścieżki audio**, aby dodać dwie ścieżki do montażu. Po odłączeniu wybranego urządzenia REVO czeka na ponowne połączenie i nadal nagrywa obraz oraz dźwięk włączonego mikrofonu.
 - **Mikrofon** — Wybierz urządzenie i kliknij czerwoną ikonę mikrofonu. Lokalna redukcja szumów ogranicza stały szum tylko w nagraniach REVO. Nie zawsze potrafi oddzielić głosy rozmówców. Wyłącz ją, aby nagrać głos bez obróbki.
 - **Pliki** — Folder galerii możesz zmienić w ustawieniach. Tymczasowe fragmenty trafiają do `%LOCALAPPDATA%\REVO\Buffer`. Zostaw miejsce na nie i na gotowy plik MP4. **Zapisz powtórkę przed zmianą monitora, liczby klatek lub przepływności**. Każda z tych zmian zeruje bufor.
 
 ## Odinstalowanie
 
-Zakończ nagrywanie i eksport, a następnie zapisz potrzebną powtórkę. Otwórz **Ustawienia → Aplikacje**, potem **Zainstalowane aplikacje** w Windows 11 lub **Aplikacje i funkcje** w Windows 10. Wybierz **REVO 1.4 → Odinstaluj**. Nagrania, zrzuty ekranu i ustawienia pozostaną na dysku. Aby przenieść aplikację na inny dysk, odinstaluj ją i ponownie uruchom instalator.
+Zakończ nagrywanie i eksport, a następnie zapisz potrzebną powtórkę. Otwórz **Ustawienia → Aplikacje**, potem **Zainstalowane aplikacje** w Windows 11 lub **Aplikacje i funkcje** w Windows 10. Wybierz **REVO 1.5 → Odinstaluj**. Nagrania, zrzuty ekranu i ustawienia pozostaną na dysku. Aby przenieść aplikację na inny dysk, odinstaluj ją i ponownie uruchom instalator.
 
 ## Kompilacja i licencja
 

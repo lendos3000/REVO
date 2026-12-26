@@ -65,4 +65,4 @@ $deletes = foreach ($file in $files) {
 $kb = [Math]::Ceiling(($files | Measure-Object -Property Length -Sum).Sum / 1024)
 & $nsis '/V2' "/DPAYLOAD=$app" "/DOUTDIR=$base" "/DFILELIST=$list" "/DSIZEKB=$kb" "$PSScriptRoot\packaging\REVO.nsi"
 if ($LASTEXITCODE) {throw 'NSIS failed'}
-Get-FileHash -LiteralPath "$base\REVO-1.4-Setup.exe" | Format-List Path,Hash
+Get-FileHash -LiteralPath "$base\REVO-1.5-Setup.exe" | Format-List Path,Hash

@@ -71,7 +71,11 @@ internal static class Program
             application.MainWindow=panel;
             if(render){
                 application.Startup+=async (_,_)=>{
-                    try{if(smoke){await panel.CheckPanel(args[1]);return;}await panel.Render(args[1]);}catch(Exception e){File.WriteAllText(Path.Combine(args[1],"error.txt"),e.ToString());}
+                    try{
+                        if(smoke){await panel.CheckPanel(args[1]);return;}
+                        await panel.Render(args[1]);
+                        await panel.CheckOverlay(args[1]);
+                    }catch(Exception e){File.WriteAllText(Path.Combine(args[1],"error.txt"),e.ToString());Environment.ExitCode=1;}
                     application.Shutdown();
                 };
                 application.Run();return;

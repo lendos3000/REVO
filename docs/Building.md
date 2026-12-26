@@ -1,4 +1,4 @@
-# Building REVO 1.4
+# Building REVO 1.5
 
 ## Build the installer
 
@@ -8,7 +8,7 @@ Use a Windows x64 machine with the .NET 8 SDK, PowerShell and [NSIS 3](https://n
 .\Build-Release.ps1 -Makensis 'C:\Program Files (x86)\NSIS\makensis.exe'
 ```
 
-The script restores NuGet packages, verifies the pinned FFmpeg archive, publishes a self-contained win-x64 app and creates `.build\REVO-1.4-Setup.exe`. To reuse a downloaded FFmpeg 9.1 Essentials distribution, add `-FFmpegFolder` pointing to the extracted folder containing `bin`, `LICENSE` and `README.txt`. The app uses NVIDIA NVENC when available and can fall back to software H.264. Performance depends on resolution and hardware.
+The script restores NuGet packages, verifies the pinned FFmpeg archive, publishes a self-contained win-x64 app and creates `.build\REVO-1.5-Setup.exe`. To reuse a downloaded FFmpeg 9.1 Essentials distribution, add `-FFmpegFolder` pointing to the extracted folder containing `bin`, `LICENSE` and `README.txt`. The app uses NVIDIA NVENC when available and can fall back to software H.264. Performance depends on resolution and hardware.
 
 ## Test the filter
 
@@ -28,6 +28,8 @@ $here = Join-Path (Get-Location) ('.build\test-' + [Guid]::NewGuid().ToString('N
 dotnet publish src\REVO.csproj -c Release -r win-x64 --self-contained true -p:SelfTest=true -o $here
 New-Item -ItemType Directory -Path "$here\engine" | Out-Null
 Copy-Item -LiteralPath $ffmpeg -Destination "$here\engine\ffmpeg.exe"
+& "$here\REVO.exe" --render "$here\ui" | Out-Null
+Get-Content "$here\ui\overlay.txt"
 & "$here\REVO.exe" --check-routing "$here\fixtures" | Out-Null
 Get-Content "$here\fixtures\routing.txt"
 & "$here\REVO.exe" --check-reconnect "$here\fixtures" | Out-Null
@@ -37,7 +39,9 @@ Get-Content "$here\fixtures\outputs.txt"
 .\checks\InspectTracks.ps1 -FFmpeg $ffmpeg -TestFolder "$here\fixtures"
 ```
 
-Look for PASS in all three logs. The routing check covers channel layouts, sample conversion, concurrent playback devices, silence, failover and recovery. The reconnect check interrupts the writer and changes the test display resolution. The output check changes between headphones, speakers, an unavailable endpoint, all devices, system mute and microphone mute during one recording. The same test signals pass through mono and stereo device formats between 8 and 48 kHz. This exercises the PCM conversion path. Bluetooth pairing, radio behavior and real drivers still need hardware tests.
+The UI check renders the seven visible combinations in `ui/overlay.png` at 4× scale. It also checks the hidden state, position on each display, click-through, the panel shortcut handler and simulated focus changes. It briefly creates a nearly transparent status window. No desktop frames or microphone samples are captured.
+
+Look for PASS in all four logs. The routing check covers channel layouts, sample conversion, concurrent playback devices, silence, failover and recovery. The reconnect check interrupts the writer and changes the test display resolution. The output check changes between headphones, speakers, an unavailable endpoint, all devices, system mute and microphone mute during one recording. The same test signals pass through mono and stereo device formats between 8 and 48 kHz. This exercises the PCM conversion path. Bluetooth pairing, radio behavior and real drivers still need hardware tests.
 
 The final script decodes seven MP4 files and checks the signal content of the default mix and optional separate tracks. The fixture uses 440 Hz for headphones, 660 Hz for speakers and 880 Hz for voice. Only synthetic recordings belong in this test directory.
 

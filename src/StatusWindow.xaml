@@ -1,0 +1,59 @@
+<Window x:Class="Revo.StatusWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="REVO" WindowStyle="None" ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+    Topmost="True" ShowActivated="False" ShowInTaskbar="False" Focusable="False"
+    IsHitTestVisible="False" AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True">
+    <Window.Resources>
+        <LinearGradientBrush x:Key="Green" StartPoint="0,0" EndPoint=".23,1">
+            <GradientStop Color="#44FF97"/>
+            <GradientStop Color="#13F484" Offset=".45"/>
+            <GradientStop Color="#13B980" Offset="1"/>
+        </LinearGradientBrush>
+        <Style TargetType="Path">
+            <Setter Property="Stroke" Value="{StaticResource Green}"/>
+            <Setter Property="StrokeThickness" Value="1.15"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+        </Style>
+    </Window.Resources>
+    <Border x:Name="Card" Margin="4" CornerRadius="5" BorderThickness="1" Padding="1"
+            HorizontalAlignment="Right" VerticalAlignment="Bottom">
+        <Border.Effect>
+            <DropShadowEffect Color="#04DA8C" BlurRadius="4" ShadowDepth="0" Opacity=".25"/>
+        </Border.Effect>
+        <Border.BorderBrush>
+            <LinearGradientBrush StartPoint="0,0" EndPoint=".7,1">
+                <GradientStop Color="#AC94B8B3"/>
+                <GradientStop Color="#8852746C" Offset=".3"/>
+                <GradientStop Color="#79567971" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.BorderBrush>
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint=".85,1">
+                <GradientStop Color="#D2445454"/>
+                <GradientStop Color="#E02A3436" Offset=".22"/>
+                <GradientStop Color="#E41A2527" Offset=".85"/>
+                <GradientStop Color="#DA24403B" Offset="1"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <StackPanel Width="20">
+            <StackPanel.Effect>
+                <DropShadowEffect Color="#08FF84" BlurRadius="4" ShadowDepth="0" Opacity=".53"/>
+            </StackPanel.Effect>
+            <Grid x:Name="MicIcon" Height="20">
+                <Rectangle Width="4.5" Height="8" RadiusX="2.25" RadiusY="2.25" Margin="0,0,0,3" Fill="{StaticResource Green}"/>
+                <Path Data="M6.5 9.5V10A3.5 3.5 0 0 0 13.5 10V9.5M10 13.5V15.5M8 15.5H12"/>
+            </Grid>
+            <Grid x:Name="ReplayIcon" Height="20">
+                <Path Data="M10 15A5 5 0 1 1 14.6 8M14.75 5.3V8H12"/>
+                <Path Fill="{StaticResource Green}" StrokeThickness=".65" Data="M12.4 11.4L15.3 13.25L12.4 15.1Z"/>
+            </Grid>
+            <Grid x:Name="RecIcon" Height="20">
+                <Ellipse Width="12" Height="12" Stroke="{StaticResource Green}" StrokeThickness="1.1"/>
+                <Ellipse Width="6" Height="6" Fill="{StaticResource Green}"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

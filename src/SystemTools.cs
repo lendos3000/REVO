@@ -96,6 +96,11 @@ internal static class Native
     [DllImport("user32.dll")] internal static extern bool UnregisterHotKey(IntPtr h,int id);
     [DllImport("user32.dll")] internal static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
     [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] internal static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll")] internal static extern IntPtr WindowFromPoint(Point pt);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    internal static bool MouseDown()=>GetAsyncKeyState(1)<0||GetAsyncKeyState(2)<0||GetAsyncKeyState(4)<0;
+    internal static bool IsRevoWindow(IntPtr h)=>h!=IntPtr.Zero&&GetWindowThreadProcessId(h,out var pid)!=0&&pid==Environment.ProcessId;
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint id);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder t,int size);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect r);

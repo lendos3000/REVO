@@ -155,6 +155,7 @@ internal record Part(string Path,double Length)
     internal bool Recording;
     internal bool Replay;
 }
+internal readonly record struct CaptureStatus(bool Microphone,bool Replay,bool Recording);
 internal sealed class Recorder
 {
     readonly Options settings;
@@ -188,6 +189,17 @@ internal sealed class Recorder
     public int Buffered {get{lock(gate)return buffered;}}
     public bool Active {get{lock(gate)return !stopping&&!worker.IsCompleted;}}
     public bool Recording {get{lock(gate)return manual;}}
+    public CaptureStatus Status {
+        get{
+            lock(gate){
+                if(stopping||worker.IsCompleted)return default;
+                // A retained buffer or an MP4 being exported is not live capture.
+                // WASAPI can stay open while the video writer reconnects.
+                bool video=active!=null&&!reconnecting&&counter>0;
+                return new(sound.MicReady,video&&keep,video&&manual);
+            }
+        }
+    }
     public bool Ready {get{lock(gate)return counter>0&&!stopping;}}
     public Recorder(Options options,MonitorInfo screen,Action<string> warn,Action<string> onFail,bool test=false,string? testDir=null)
     {
