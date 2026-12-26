@@ -18,6 +18,7 @@ internal class Options
     internal static string Home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "REVO");
     internal static string FileName => Path.Combine(Home,"settings.json");
     public string Language {get;set;}="en";
+    public string Theme {get;set;}="Green";
     public string Storage {get;set;} = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),"REVO");
     public string Display {get;set;} = "";
     public string Microphone {get;set;} = "";
@@ -104,12 +105,39 @@ internal static class Native
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint id);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder t,int size);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rect r);
+    [DllImport("user32.dll")] static extern bool GetWindowInfo(IntPtr h,ref WindowInfo info);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder name,int size);
+    [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     delegate bool EachWindow(IntPtr h,IntPtr arg);
     [DllImport("user32.dll")] static extern bool EnumWindows(EachWindow fn,IntPtr arg);
     [DllImport("dxgi.dll")] static extern int CreateDXGIFactory1(ref Guid guid,out IntPtr factory);
     [StructLayout(LayoutKind.Sequential)] struct Rect {public int left,top,right,bottom;}
+    [StructLayout(LayoutKind.Sequential)] struct WindowInfo {
+        public uint Size;
+        public Rect Window,Client;
+        public uint Style,ExStyle,Status,BorderX,BorderY;
+        public ushort Type,Version;
+    }
+    internal static bool CoversMonitor(Rectangle client,Rectangle display,double scale)
+    {
+        int tolerance=(int)Math.Ceiling(2*scale);
+        return Math.Abs(client.Left-display.Left)<=tolerance&&Math.Abs(client.Top-display.Top)<=tolerance
+            &&Math.Abs(client.Right-display.Right)<=tolerance&&Math.Abs(client.Bottom-display.Bottom)<=tolerance;
+    }
+    internal static bool Fullscreen(IntPtr h,Rectangle display,double scale)
+    {
+        // rcClient is in screen pixels. Maximized windows usually retain a title bar or taskbar.
+        var info=new WindowInfo{Size=(uint)Marshal.SizeOf<WindowInfo>()};
+        const uint visible=0x10000000,minimized=0x20000000;
+        if(h==IntPtr.Zero||!GetWindowInfo(h,ref info)||(info.Style&(visible|minimized))!=visible)return false;
+        var r=info.Client;
+        if(!CoversMonitor(Rectangle.FromLTRB(r.left,r.top,r.right,r.bottom),display,scale)||h==GetShellWindow())return false;
+        var name=new StringBuilder(64);
+        return GetClassName(h,name,name.Capacity)>0&&name.ToString() is not
+            ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "MultitaskingViewFrame");
+    }
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
     struct OutputDesc {
         [MarshalAs(UnmanagedType.ByValTStr,SizeConst=32)] public string Device;

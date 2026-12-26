@@ -1,12 +1,12 @@
 <p align="center"><b>English</b> &nbsp; · &nbsp; <a href="docs/README.ru.md">Русский</a> &nbsp; · &nbsp; <a href="docs/README.pl.md">Polski</a></p>
 
-![REVO 1.5 by Lendos](docs/revo-header.svg)
+![REVO 1.6 by Lendos](docs/revo-header.svg)
 
-<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases/download/v1.5/REVO-1.5-Setup.exe">Download REVO 1.5 for Windows x64</a> &nbsp; · &nbsp; <a href="CHANGELOG.md#english">Changes in 1.5</a></b></p>
+<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases">Download REVO for Windows x64</a> &nbsp; · &nbsp; <a href="CHANGELOG.md#english">Changes in 1.6</a></b></p>
 
 **Press Alt + F10 to save the last five minutes of your screen.** REVO records one monitor on Windows 10 and 11. You can save a replay during a longer recording, even if you only decided to keep the moment after it happened.
 
-**New in 1.5** Check the bottom-right corner of your selected display to see what REVO is capturing. Open the panel with **Alt + Z**, then click back into your game to hide it. Your replay and recording keep running.
+**New in 1.6** Open the palette in the top-left corner to choose one of 18 colors. REVO remembers your choice. When a fullscreen game is active on the selected monitor, the status icons move closer to the bottom edge. Switch back to the desktop and they return above the taskbar.
 
 <p align="center"><img src="docs/REVO.png" width="540" alt="REVO with instant replay enabled and a running recording timer"></p>
 
@@ -47,7 +47,7 @@ The overlay lets clicks through and may appear in your clips. If a game hides it
 
 ## Remove REVO
 
-Finish recording and exporting, then save any replay you want to keep. In **Settings → Apps**, open **Installed apps** on Windows 11 or **Apps & features** on Windows 10. Select **REVO 1.5 → Uninstall**. Recordings, screenshots and preferences stay on disk. To move the app to another drive, uninstall it first and run setup again.
+Finish recording and exporting, then save any replay you want to keep. In **Settings → Apps**, open **Installed apps** on Windows 11 or **Apps & features** on Windows 10. Select **REVO 1.6 → Uninstall**. Recordings, screenshots and preferences stay on disk. To move the app to another drive, uninstall it first and run setup again.
 
 ## Build and license
 

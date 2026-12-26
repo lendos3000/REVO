@@ -1,7 +1,27 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="Neon" Color="#A0FFA3"/>
     <SolidColorBrush x:Key="Faint" Color="#A6B2A9"/>
     <SolidColorBrush x:Key="Red" Color="#FF7477"/>
+    <Style x:Key="Swatch" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="38"/>
+        <Setter Property="Height" Value="38"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+            <Grid Background="Transparent">
+                <Ellipse x:Name="Ring" Width="32" Height="32" StrokeThickness="1.5"/>
+                <Ellipse Width="24" Height="24" Fill="{TemplateBinding Background}"/>
+                <Path x:Name="Check" Visibility="Hidden" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Data="M1 5L4.5 8.5 11 1.5" Stroke="#13161C" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Ring" Property="Stroke" Value="{Binding Background,RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -57,13 +77,13 @@
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Box" Property="BorderBrush" Value="#A7FF9B"/>
-                        <Setter TargetName="Box" Property="Background" Value="#276BCF65"/>
-                        <Setter Property="Foreground" Value="{StaticResource Neon}"/>
-                        <Setter TargetName="Box" Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="21" ShadowDepth="0" Color="#7EFF6D" Opacity=".76"/></Setter.Value></Setter>
+                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Neon}"/>
+                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource Neon}"/>
+                        <Setter TargetName="Box" Property="Effect" Value="{DynamicResource ButtonGlow}"/>
                     </Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Neon}"/></Trigger>
-                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Background" Value="#537DE480"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Neon}"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Pressed}"/></Trigger>
                     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value>
@@ -87,8 +107,8 @@
                 <TextBlock Text="{Binding}" ToolTip="{Binding}" MaxWidth="310" TextWrapping="Wrap" FontSize="13.5"/>
             </Border>
             <ControlTemplate.Triggers>
-                <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource Neon}"/></Trigger>
-                <Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" TargetName="Item" Value="#344C3A"/></Trigger>
+                <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{DynamicResource Neon}"/></Trigger>
+                <Trigger Property="IsHighlighted" Value="True"><Setter Property="Background" TargetName="Item" Value="{DynamicResource Hover}"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -103,12 +123,12 @@
                         <Border x:Name="Face" CornerRadius="7" Background="#16FFFFFF" BorderBrush="#2FD8EFDE" BorderThickness="1">
                             <Path Data="M0,0 L5,5 10,0" Stroke="#D4DCD7" StrokeThickness="1.4" StrokeLineJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,13,0"/>
                         </Border>
-                        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#90CB9B"/></Trigger></ControlTemplate.Triggers>
+                        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Neon}"/></Trigger></ControlTemplate.Triggers>
                     </ControlTemplate></ToggleButton.Template>
                 </ToggleButton>
                 <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="11,0,33,1" IsHitTestVisible="False" Text="{Binding SelectedItem,RelativeSource={RelativeSource TemplatedParent}}"/>
                 <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
-                    <Border Background="#1E2621" CornerRadius="9" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" BorderBrush="#536358" BorderThickness="1">
+                    <Border Background="{DynamicResource MenuFace}" CornerRadius="9" Padding="4" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" BorderBrush="{DynamicResource MenuEdge}" BorderThickness="1">
                         <ScrollViewer MaxHeight="270" CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter/></ScrollViewer>
                     </Border>
                 </Popup>
@@ -124,18 +144,18 @@
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
             <DockPanel Background="Transparent">
-                <Border x:Name="Track" DockPanel.Dock="Right" CornerRadius="11" Height="22" Width="39" Background="#526057">
+                <Border x:Name="Track" DockPanel.Dock="Right" CornerRadius="11" Height="22" Width="39" Background="{DynamicResource MeterTrack}">
                     <Ellipse x:Name="Dot" Fill="#F0F6F1" HorizontalAlignment="Left" Width="16" Height="16" Margin="3"/>
                 </Border>
                 <ContentPresenter VerticalAlignment="Center"/>
             </DockPanel>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsChecked" Value="True">
-                    <Setter TargetName="Track" Property="Background" Value="{StaticResource Neon}"/>
-                    <Setter TargetName="Dot" Property="Fill" Value="#162319"/>
+                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource Neon}"/>
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource MenuFace}"/>
                     <Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
                 </Trigger>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Effect"><Setter.Value><DropShadowEffect Color="#96FA9A" BlurRadius="12" ShadowDepth="0" Opacity=".45"/></Setter.Value></Setter></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Effect" Value="{DynamicResource SwitchGlow}"/></Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>

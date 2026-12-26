@@ -5,13 +5,8 @@
     Topmost="True" ShowActivated="False" ShowInTaskbar="False" Focusable="False"
     IsHitTestVisible="False" AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True">
     <Window.Resources>
-        <LinearGradientBrush x:Key="Green" StartPoint="0,0" EndPoint=".23,1">
-            <GradientStop Color="#44FF97"/>
-            <GradientStop Color="#13F484" Offset=".45"/>
-            <GradientStop Color="#13B980" Offset="1"/>
-        </LinearGradientBrush>
         <Style TargetType="Path">
-            <Setter Property="Stroke" Value="{StaticResource Green}"/>
+            <Setter Property="Stroke" Value="{DynamicResource Signal}"/>
             <Setter Property="StrokeThickness" Value="1.15"/>
             <Setter Property="StrokeLineJoin" Value="Round"/>
             <Setter Property="StrokeStartLineCap" Value="Round"/>
@@ -21,7 +16,7 @@
     <Border x:Name="Card" Margin="4" CornerRadius="5" BorderThickness="1" Padding="1"
             HorizontalAlignment="Right" VerticalAlignment="Bottom">
         <Border.Effect>
-            <DropShadowEffect Color="#04DA8C" BlurRadius="4" ShadowDepth="0" Opacity=".25"/>
+            <DropShadowEffect Color="{DynamicResource CardGlow}" BlurRadius="4" ShadowDepth="0" Opacity=".25"/>
         </Border.Effect>
         <Border.BorderBrush>
             <LinearGradientBrush StartPoint="0,0" EndPoint=".7,1">
@@ -40,19 +35,19 @@
         </Border.Background>
         <StackPanel Width="20">
             <StackPanel.Effect>
-                <DropShadowEffect Color="#08FF84" BlurRadius="4" ShadowDepth="0" Opacity=".53"/>
+                <DropShadowEffect Color="{DynamicResource SignalGlow}" BlurRadius="4" ShadowDepth="0" Opacity=".53"/>
             </StackPanel.Effect>
             <Grid x:Name="MicIcon" Height="20">
-                <Rectangle Width="4.5" Height="8" RadiusX="2.25" RadiusY="2.25" Margin="0,0,0,3" Fill="{StaticResource Green}"/>
+                <Rectangle Width="4.5" Height="8" RadiusX="2.25" RadiusY="2.25" Margin="0,0,0,3" Fill="{DynamicResource Signal}"/>
                 <Path Data="M6.5 9.5V10A3.5 3.5 0 0 0 13.5 10V9.5M10 13.5V15.5M8 15.5H12"/>
             </Grid>
             <Grid x:Name="ReplayIcon" Height="20">
                 <Path Data="M10 15A5 5 0 1 1 14.6 8M14.75 5.3V8H12"/>
-                <Path Fill="{StaticResource Green}" StrokeThickness=".65" Data="M12.4 11.4L15.3 13.25L12.4 15.1Z"/>
+                <Path Fill="{DynamicResource Signal}" StrokeThickness=".65" Data="M12.4 11.4L15.3 13.25L12.4 15.1Z"/>
             </Grid>
             <Grid x:Name="RecIcon" Height="20">
-                <Ellipse Width="12" Height="12" Stroke="{StaticResource Green}" StrokeThickness="1.1"/>
-                <Ellipse Width="6" Height="6" Fill="{StaticResource Green}"/>
+                <Ellipse Width="12" Height="12" Stroke="{DynamicResource Signal}" StrokeThickness="1.1"/>
+                <Ellipse Width="6" Height="6" Fill="{DynamicResource Signal}"/>
             </Grid>
         </StackPanel>
     </Border>

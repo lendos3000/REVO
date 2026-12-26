@@ -1,12 +1,12 @@
 <p align="center"><a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ru.md">Русский</a> &nbsp; · &nbsp; <b>Polski</b></p>
 
-![REVO 1.5 by Lendos](revo-header.svg)
+![REVO 1.6 by Lendos](revo-header.svg)
 
-<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases/download/v1.5/REVO-1.5-Setup.exe">Pobierz REVO 1.5 dla systemu Windows x64</a> &nbsp; · &nbsp; <a href="../CHANGELOG.md#polski">Zmiany w wersji 1.5</a></b></p>
+<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases">Pobierz REVO dla systemu Windows x64</a> &nbsp; · &nbsp; <a href="../CHANGELOG.md#polski">Zmiany w wersji 1.6</a></b></p>
 
 **Naciśnij Alt + F10, aby zapisać ostatnie pięć minut z ekranu.** REVO nagrywa jeden wybrany monitor w systemie Windows 10 lub 11. Powtórkę można zapisać również podczas dłuższego nagrania.
 
-**Nowość w wersji 1.5** W prawym dolnym rogu wybranego ekranu widać, co nagrywa REVO. Otwórz panel skrótem **Alt + Z** i kliknij w oknie gry, aby go ukryć. Nagrywanie i buforowanie powtórki będą działać dalej.
+**Nowości w wersji 1.6** Otwórz paletę w lewym górnym rogu i wybierz jeden z 18 kolorów. REVO zapamięta Twój wybór. Gdy na wybranym monitorze grasz na pełnym ekranie, ikony stanu przesuwają się bliżej dolnej krawędzi. Po powrocie na pulpit znów znajdą się nad paskiem zadań.
 
 <p align="center"><img src="pl-panel.png" width="300" alt="Panel REVO z przyciskiem zapisywania powtórki"></p>
 
@@ -47,7 +47,7 @@ Wskaźnik przepuszcza kliknięcia i może być widoczny na nagraniach. Jeśli gr
 
 ## Odinstalowanie
 
-Zakończ nagrywanie i eksport, a następnie zapisz potrzebną powtórkę. Otwórz **Ustawienia → Aplikacje**, potem **Zainstalowane aplikacje** w Windows 11 lub **Aplikacje i funkcje** w Windows 10. Wybierz **REVO 1.5 → Odinstaluj**. Nagrania, zrzuty ekranu i ustawienia pozostaną na dysku. Aby przenieść aplikację na inny dysk, odinstaluj ją i ponownie uruchom instalator.
+Zakończ nagrywanie i eksport, a następnie zapisz potrzebną powtórkę. Otwórz **Ustawienia → Aplikacje**, potem **Zainstalowane aplikacje** w Windows 11 lub **Aplikacje i funkcje** w Windows 10. Wybierz **REVO 1.6 → Odinstaluj**. Nagrania, zrzuty ekranu i ustawienia pozostaną na dysku. Aby przenieść aplikację na inny dysk, odinstaluj ją i ponownie uruchom instalator.
 
 ## Kompilacja i licencja
 

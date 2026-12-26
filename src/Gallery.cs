@@ -104,6 +104,7 @@ internal partial class Overlay
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Draw(L.Codes[i]+"-panel");ShowPage(PrefsPanel);Draw(L.Codes[i]+"-settings");
             ShowPage(AboutPanel);Draw(L.Codes[i]+"-info");ShowPage(MainPanel);
+            if(L.Codes[i]=="ru")CheckPalette(folder,Draw);
         }
         Languages.SelectedIndex=0;
         BufferClock.Text="05:00 / 05:00";

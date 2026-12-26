@@ -2,26 +2,26 @@
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
-!define TITLE "REVO 1.5"
+!define TITLE "REVO 1.6"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\REVO-Lendos"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
 Name "${TITLE}"
-OutFile "${OUTDIR}\REVO-1.5-Setup.exe"
+OutFile "${OUTDIR}\REVO-1.6-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\REVO"
 InstallDirRegKey HKCU "${UNKEY}" "InstallLocation"
-VIProductVersion "1.5.0.0"
-VIAddVersionKey "ProductName" "REVO 1.5 by Lendos"
+VIProductVersion "1.6.0.0"
+VIAddVersionKey "ProductName" "REVO 1.6 by Lendos"
 VIAddVersionKey "CompanyName" "Lendos"
-VIAddVersionKey "FileDescription" "REVO 1.5 Setup"
-VIAddVersionKey "FileVersion" "1.5"
-VIAddVersionKey "ProductVersion" "1.5"
+VIAddVersionKey "FileDescription" "REVO 1.6 Setup"
+VIAddVersionKey "FileVersion" "1.6"
+VIAddVersionKey "ProductVersion" "1.6"
 VIAddVersionKey "LegalCopyright" "Lendos"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 24
 CRCCheck force
 ManifestDPIAware true
-BrandingText "REVO 1.5   /   Windows x64"
+BrandingText "REVO 1.6   /   Windows x64"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 AutoCloseWindow true
@@ -181,6 +181,11 @@ Section "REVO"
   ; Retire previous version-specific shortcuts only for an in-place upgrade.
   StrCmp $Previous "$INSTDIR" 0 shortcutsDone
   ReadRegStr $0 HKCU "${UNKEY}" "DisplayVersion"
+  StrCmp $0 "1.5" 0 check14
+  Delete "$SMPROGRAMS\REVO 1.5.lnk"
+  Delete "$DESKTOP\REVO 1.5.lnk"
+  Goto shortcutsDone
+  check14:
   StrCmp $0 "1.4" 0 check13
   Delete "$SMPROGRAMS\REVO 1.4.lnk"
   Delete "$DESKTOP\REVO 1.4.lnk"
@@ -201,8 +206,8 @@ Section "REVO"
   Delete "$DESKTOP\REVO 1.1.lnk"
   shortcutsDone:
   ClearErrors
-  WriteRegStr HKCU "${UNKEY}" "DisplayName" "REVO 1.5"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.5"
+  WriteRegStr HKCU "${UNKEY}" "DisplayName" "REVO 1.6"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.6"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\REVO.exe"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "Lendos"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
@@ -215,8 +220,8 @@ Section "REVO"
   WriteRegDWORD HKCU "${UNKEY}" "EstimatedSize" ${SIZEKB}
   IfErrors failed
   SetOutPath "$INSTDIR"
-  CreateShortcut "$SMPROGRAMS\REVO 1.5.lnk" "$INSTDIR\REVO.exe"
-  CreateShortcut "$DESKTOP\REVO 1.5.lnk" "$INSTDIR\REVO.exe"
+  CreateShortcut "$SMPROGRAMS\REVO 1.6.lnk" "$INSTDIR\REVO.exe"
+  CreateShortcut "$DESKTOP\REVO 1.6.lnk" "$INSTDIR\REVO.exe"
   ; Register the actual path on first launch, respecting the existing startup opt-out.
   ClearErrors
   IfSilent background
@@ -246,8 +251,8 @@ Section "Uninstall"
   StrCmp $0 '"$INSTDIR\REVO.exe" --startup' 0 +2
   DeleteRegValue HKCU "${RUNKEY}" "REVO"
   DeleteRegKey HKCU "${UNKEY}"
-  Delete "$SMPROGRAMS\REVO 1.5.lnk"
-  Delete "$DESKTOP\REVO 1.5.lnk"
+  Delete "$SMPROGRAMS\REVO 1.6.lnk"
+  Delete "$DESKTOP\REVO 1.6.lnk"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR\engine"
   RMDir "$INSTDIR\licenses"

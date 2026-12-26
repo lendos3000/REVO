@@ -33,7 +33,8 @@ internal partial class Overlay:Window
     readonly Dictionary<int,string> binds=new();
     readonly Dictionary<int,(uint mod,uint key)> keys=new();
     readonly string mutedPath;
-    readonly Brush neon,red;
+    readonly Brush red;
+    SolidColorBrush neon=null!;
     readonly List<string> files=new();
     int page,version;
     readonly Dictionary<string,(BitmapImage img,string time)> thumbs=new();
@@ -47,7 +48,8 @@ internal partial class Overlay:Window
         Languages.ItemsSource=L.Names;
         Languages.SelectedIndex=L.Index;
         mutedPath=MicSymbol.Data.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        neon=(Brush)FindResource("Neon");red=(Brush)FindResource("Red");
+        red=(Brush)FindResource("Red");
+        LoadPalette();
         var monitors=MonitorInfo.Get();
         if(monitors.Length==0) throw new Exception(L.T("NoDisplay"));
         monitor=monitors.FirstOrDefault(m=>m.Name==options.Display)??monitors.FirstOrDefault(m=>m.Primary)??monitors.First();
@@ -58,7 +60,13 @@ internal partial class Overlay:Window
         TrackToggle.IsChecked=options.SeparateTracks;
         SystemAudio.IsChecked=options.SystemSound;Boot.IsChecked=options.Startup;ReplaySwitch.IsChecked=options.Replay;
         RecordButton.ToolTip=L.T("Start");
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){if(MainPanel.IsVisible)Dismiss();else ShowPage(MainPanel);e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{
+            if(e.Key!=Key.Escape)return;
+            if(Palette.IsVisible)ClosePalette();
+            else if(MainPanel.IsVisible)Dismiss();
+            else ShowPage(MainPanel);
+            e.Handled=true;
+        };
         Closing+=(_,e)=>{if(!allowClose){e.Cancel=true;Dismiss();}};
         focusTimer.Tick+=(_,_)=>CheckFocus();
         Deactivated+=(_,_)=>CheckFocus();
@@ -127,7 +135,7 @@ internal partial class Overlay:Window
         menu.Items.Add(L.T("Folder"),null,(_,_)=>OpenFolder(null!,null!));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(L.T("Exit"),null,async (_,_)=>await Quit());
-        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO 1.5 by Lendos",Visible=true,ContextMenuStrip=menu};
+        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO 1.6 by Lendos",Visible=true,ContextMenuStrip=menu};
         tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();};
     }
     void RegisterKeys()
@@ -187,7 +195,7 @@ internal partial class Overlay:Window
         animation.Completed+=(_,_)=>Done();
         Slide.BeginAnimation(TranslateTransform.XProperty,animation,HandoffBehavior.SnapshotAndReplace);
     }
-    void Dismiss(){StopWatching();if(IsVisible&&!slidingOut)MovePanel(false);}
+    void Dismiss(){StopWatching();Palette.Visibility=Visibility.Collapsed;if(IsVisible&&!slidingOut)MovePanel(false);}
     public void Present()=>ShowPanel(false);
     void ShowPanel(bool shortcut)
     {
@@ -306,7 +314,7 @@ internal partial class Overlay:Window
         MicButton.Foreground=waiting?Brushes.Goldenrod:options.MicOn?neon:red;
         MicSymbol.Data=Geometry.Parse(options.MicOn?"M9 4Q9 1 12 1Q15 1 15 4V12A3 3 0 0 1 9 12ZM5 10V12A7 7 0 0 0 19 12V10M12 19V23M8 23H16":mutedPath);
         MicButton.ToolTip=waiting?L.T("Reconnecting"):options.MicOn?L.T("Unmuted"):L.T("Muted");
-        MicSymbol.Effect=options.MicOn&&!waiting?new System.Windows.Media.Effects.DropShadowEffect{BlurRadius=10,ShadowDepth=0,Color=Color.FromRgb(89,241,108),Opacity=.8}:null;
+        MicSymbol.Effect=options.MicOn&&!waiting?new System.Windows.Media.Effects.DropShadowEffect{BlurRadius=10,ShadowDepth=0,Color=neon.Color,Opacity=.8}:null;
     }
     void ApplyAudio()
     {
@@ -387,6 +395,8 @@ internal partial class Overlay:Window
         }catch(Exception ex){Error(ex);}
     }
     void ShowPage(StackPanel panel){
+        Palette.Visibility=Visibility.Collapsed;
+        PaletteButton.Visibility=panel==MainPanel?Visibility.Visible:Visibility.Collapsed;
         foreach(var p in new[]{MainPanel,PrefsPanel,AboutPanel})p.Visibility=p==panel?Visibility.Visible:Visibility.Collapsed;
         Back.Visibility=panel==MainPanel?Visibility.Collapsed:Visibility.Visible;
         UpdatePrefs();
