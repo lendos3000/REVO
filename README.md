@@ -1,12 +1,12 @@
 <p align="center"><b>English</b> &nbsp; · &nbsp; <a href="docs/README.ru.md">Русский</a> &nbsp; · &nbsp; <a href="docs/README.pl.md">Polski</a></p>
 
-![REVO 1.6 by Lendos](docs/revo-header.svg)
+![REVO 1.7 by Lendos](docs/revo-header.svg)
 
-<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases">Download REVO for Windows x64</a> &nbsp; · &nbsp; <a href="CHANGELOG.md#english">Changes in 1.6</a></b></p>
+<p align="center"><b><a href="https://github.com/lendos3000/REVO/releases">Download REVO for Windows x64</a> &nbsp; · &nbsp; <a href="CHANGELOG.md#english">Changes in 1.7</a></b></p>
 
 **Press Alt + F10 to save the last five minutes of your screen.** REVO records one monitor on Windows 10 and 11. You can save a replay during a longer recording, even if you only decided to keep the moment after it happened.
 
-**New in 1.6** Open the palette in the top-left corner to choose one of 18 colors. REVO remembers your choice. When a fullscreen game is active on the selected monitor, the status icons move closer to the bottom edge. Switch back to the desktop and they return above the taskbar.
+**New in 1.7** REVO can now record with Intel Quick Sync or AMD AMF on compatible integrated and dedicated graphics. NVIDIA NVENC is still supported. Press **Alt + Z → ⓘ** during capture to check the encoder and target FPS.
 
 <p align="center"><img src="docs/REVO.png" width="540" alt="REVO with instant replay enabled and a running recording timer"></p>
 
@@ -36,18 +36,20 @@ From top to bottom, the icons show **microphone input**, **instant replay** and 
 
 <p align="center"><img src="docs/overlay.png" width="588" alt="Seven combinations of microphone, instant replay and recording icons, enlarged for clarity"></p>
 
+Open the palette in the top-left corner to choose one of 18 colors. REVO remembers your choice. When a fullscreen game is active on the selected monitor, the status icons move closer to the bottom edge. Switch back to the desktop and they return above the taskbar.
+
 The overlay lets clicks through and may appear in your clips. If a game hides it in exclusive fullscreen, try borderless mode.
 
 ## Picture and sound
 
-- **Display** — Portrait and landscape monitors keep their aspect ratio. Pick 30 or 60 FPS and adjust the bitrate in Settings. REVO uses NVIDIA NVENC when available and can fall back to software H.264. Performance depends on your hardware.
+- **Display** — Choose 30 or 60 FPS and adjust the bitrate in Settings. Portrait and landscape monitors keep their aspect ratio. If hardware H.264 is unavailable, REVO uses the CPU at up to 30 FPS. Under sustained load, it can reduce the target to 30, 20 or 15 FPS for that session. A two-second audio queue helps with brief stalls.
 - **Audio** — Open **Headphones** to capture one playback device or keep **All playback devices** selected to include apps on different outputs. The default MP4 has one stereo AAC track with system and microphone audio together. Turn on **Separate audio tracks** for two extra editing tracks. If a selected device goes offline, REVO waits for it and keeps recording video and the enabled microphone.
 - **Microphone** — Select an input and click the red microphone to unmute. Local noise suppression reduces steady hiss. It only affects REVO recordings and cannot reliably separate speakers. Switch it off for unprocessed voice.
 - **Storage** — Change the gallery folder in Settings. Temporary segments use `%LOCALAPPDATA%\REVO\Buffer`. Allow room for those files and the final MP4. **Save your replay before changing the display, frame rate or bitrate**, as these changes restart the buffer.
 
 ## Remove REVO
 
-Finish recording and exporting, then save any replay you want to keep. In **Settings → Apps**, open **Installed apps** on Windows 11 or **Apps & features** on Windows 10. Select **REVO 1.6 → Uninstall**. Recordings, screenshots and preferences stay on disk. To move the app to another drive, uninstall it first and run setup again.
+Finish recording and exporting, then save any replay you want to keep. In **Settings → Apps**, open **Installed apps** on Windows 11 or **Apps & features** on Windows 10. Select **REVO 1.7 → Uninstall**. Recordings, screenshots and preferences stay on disk. To move the app to another drive, uninstall it first and run setup again.
 
 ## Build and license
 

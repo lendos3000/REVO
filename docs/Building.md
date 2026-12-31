@@ -1,4 +1,4 @@
-# Building REVO 1.6
+# Building REVO 1.7
 
 ## Build the installer
 
@@ -8,7 +8,7 @@ Use a Windows x64 machine with the .NET 8 SDK, PowerShell and [NSIS 3](https://n
 .\Build-Release.ps1 -Makensis 'C:\Program Files (x86)\NSIS\makensis.exe'
 ```
 
-The script restores NuGet packages, verifies the pinned FFmpeg archive, publishes a self-contained win-x64 app and creates `.build\REVO-1.6-Setup.exe`. To reuse a downloaded FFmpeg 9.1 Essentials distribution, add `-FFmpegFolder` pointing to the extracted folder containing `bin`, `LICENSE` and `README.txt`. The app uses NVIDIA NVENC when available and can fall back to software H.264. Performance depends on resolution and hardware.
+The script restores NuGet packages, verifies the pinned FFmpeg archive, publishes a self-contained win-x64 app and creates `.build\REVO-1.7-Setup.exe`. To reuse a downloaded FFmpeg 9.1 Essentials distribution, add `-FFmpegFolder` pointing to the extracted folder containing `bin`, `LICENSE` and `README.txt`. The app selects Intel Quick Sync, AMD AMF or NVIDIA NVENC for H.264 on compatible drivers, with libx264 as a CPU fallback. Performance depends on resolution and hardware.
 
 ## Test the filter
 
@@ -34,6 +34,8 @@ Get-Content "$here\ui\overlay.txt"
 Get-Content "$here\fixtures\routing.txt"
 & "$here\REVO.exe" --check-reconnect "$here\fixtures" | Out-Null
 Get-Content "$here\fixtures\reconnect.txt"
+& "$here\REVO.exe" --check-encoders "$here\fixtures" | Out-Null
+Get-Content "$here\fixtures\encoders.txt"
 & "$here\REVO.exe" --check-outputs "$here\fixtures" | Out-Null
 Get-Content "$here\fixtures\outputs.txt"
 .\checks\InspectTracks.ps1 -FFmpeg $ffmpeg -TestFolder "$here\fixtures"
@@ -41,9 +43,9 @@ Get-Content "$here\fixtures\outputs.txt"
 
 The UI check renders all seven visible combinations in `ui/overlay.png` at 4× scale. It checks click-through, the hidden state, panel shortcuts and focus changes. A transparent test window switches between windowed and fullscreen sizes on each display. Additional geometry checks cover a portrait screen at 150% scaling and negative coordinates. The palette test selects all 18 colors and saves and reads a temporary configuration. See `ui/overlay.txt` and `ui/palette.txt` for results. The test briefly shows a nearly transparent indicator. It does not record desktop frames or microphone input.
 
-Look for PASS in all four logs. The routing check covers channel layouts, sample conversion, concurrent playback devices, silence, failover and recovery. The reconnect check interrupts the writer and changes the test display resolution. The output check changes between headphones, speakers, an unavailable endpoint, all devices, system mute and microphone mute during one recording. The same test signals pass through mono and stereo device formats between 8 and 48 kHz. This exercises the PCM conversion path. Bluetooth pairing, radio behavior and real drivers still need hardware tests.
+Look for PASS in each log. The encoder test checks adapter preference, rotation and fallback. It feeds a generated 1080p signal to the Intel and AMD paths, then forces a slow CPU writer to verify frame rate adaptation and replay retention. Check encoders.txt to see which encoder actually ran. A successful CPU fallback does not verify physical Intel or AMD hardware. The routing check covers channel layouts, sample conversion, concurrent playback devices, silence, failover and recovery. The reconnect check interrupts the writer and changes the test display resolution. The output check changes between headphones, speakers, an unavailable endpoint, all devices, system mute and microphone mute during one recording. The same test signals pass through mono and stereo device formats between 8 and 48 kHz. This exercises the PCM conversion path. Bluetooth pairing, radio behavior and real drivers still need hardware tests.
 
-The final script decodes seven MP4 files and checks the signal content of the default mix and optional separate tracks. The fixture uses 440 Hz for headphones, 660 Hz for speakers and 880 Hz for voice. Only synthetic recordings belong in this test directory.
+The final script decodes ten MP4 files and checks the signal content of the default mix and optional separate tracks. The fixture uses 440 Hz for headphones, 660 Hz for speakers and 880 Hz for voice. Only synthetic recordings belong in this test directory.
 
 The separate `--probe-output` diagnostic accesses actual system playback for about five seconds. Use it only with permission. Play a quiet 650 Hz test tone from an independent application. The diagnostic writes numeric tone levels and device counts to `levels.txt` in the supplied directory and discards the PCM data. It does not open the microphone or screen. Diagnostic commands are excluded from the installer.
 

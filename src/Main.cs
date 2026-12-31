@@ -24,10 +24,11 @@ internal static class Program
             }catch(Exception e){Options.Log(e.ToString());Environment.ExitCode=1;}
             return;
         }
-        if(args.Length>1&&(args[0]=="--check-reconnect"||args[0]=="--check-outputs")){
+        if(args.Length>1&&args[0] is "--check-reconnect" or "--check-outputs" or "--check-encoders"){
             Options.Home=args[1];
             try{
-                if(args[0]=="--check-outputs")Diagnostics.CheckOutputs(args[1]).GetAwaiter().GetResult();
+                if(args[0]=="--check-encoders")Diagnostics.CheckEncoders(args[1]).GetAwaiter().GetResult();
+                else if(args[0]=="--check-outputs")Diagnostics.CheckOutputs(args[1]).GetAwaiter().GetResult();
                 else Diagnostics.Reconnect(args[1]).GetAwaiter().GetResult();
             }
             catch(Exception e){Options.Log(e.ToString());Environment.ExitCode=1;}

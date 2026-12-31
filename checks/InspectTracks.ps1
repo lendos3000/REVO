@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$TestFolder
 )
 $ErrorActionPreference='Stop'
-# Inspect only synthetic recordings from --check-reconnect and --check-outputs.
+# Inspect only synthetic recordings from --check-reconnect, --check-encoders and --check-outputs.
 # These fixtures contain 440/660 Hz system signals and an 880 Hz microphone.
 Add-Type -TypeDefinition @"
 using System;
@@ -53,6 +53,11 @@ public static class TrackProbe {
 foreach($name in 'manual.mp4','replay.mp4','rolling.mp4','offline.mp4'){
  $f=Get-Item -LiteralPath (Join-Path $TestFolder $name)
  foreach($i in 0..2){"$($f.Name) $(@('Mix','System','Mic')[$i]) "+[TrackProbe]::Inspect($FFmpeg,$f.FullName,$i)}
+}
+foreach($name in 'encoders.mp4','adaptive-record.mp4','adaptive-replay.mp4'){
+ $path=Join-Path $TestFolder $name
+ if(!(Test-Path -LiteralPath $path)){continue}
+ foreach($i in 0..2){"$name $(@('Mix','System','Mic')[$i]) "+[TrackProbe]::Inspect($FFmpeg,$path,$i)}
 }
 $single=Get-Item -LiteralPath (Join-Path $TestFolder 'single.mp4')
 "Single Mix "+[TrackProbe]::Inspect($FFmpeg,$single.FullName,0)

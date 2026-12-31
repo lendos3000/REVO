@@ -1,4 +1,5 @@
 using NAudio.CoreAudioApi;
+using System.Threading.Channels;
 
 namespace Revo;
 internal record Microphone(string Id, string Label)
@@ -158,12 +159,29 @@ internal sealed class Sound:IDisposable
             changed.Dispose();
         }
     }
+    // A slow encoder pipe must not stall device reads. Keep up to two seconds
+    // of PCM in order, applying backpressure instead of dropping sound blocks.
     public async Task Pump(Stream stream,CancellationToken cancel)
     {
+        const int capacity=2000/Step;
+        using var stop=CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var queue=Channel.CreateBounded<byte[]>(new BoundedChannelOptions(capacity){
+            SingleReader=true,SingleWriter=true,FullMode=BoundedChannelFullMode.Wait
+        });
+        async Task WritePipe(){
+            try{
+                await foreach(var packet in queue.Reader.ReadAllAsync(stop.Token).ConfigureAwait(false))
+                    await stream.WriteAsync(packet.AsMemory(),stop.Token).ConfigureAwait(false);
+            }finally{stop.Cancel();}
+        }
+        var writer=WritePipe();
         try {
+            // One extra block being written and one being filled. Reuse a
+            // block only after the previous asynchronous write has completed.
+            var blocks=new byte[capacity+2][];
             var clock=Stopwatch.StartNew();
             float[] desktop=new float[Count],voice=new float[Count],data=new float[Count*2];
-            byte[] bytes=new byte[data.Length*4];
+            var token=stop.Token;
             var filter=new NoiseSuppressor();
             var router=new AudioRouter();float[] spare=new float[Count];
             PlaybackRoute previous=default;
@@ -171,9 +189,9 @@ internal sealed class Sound:IDisposable
             var fixture=test?new SimulatedHeadset():null;
 #endif
             long tick=0;
-            while(!cancel.IsCancellationRequested&&!closed){
+            while(!token.IsCancellationRequested&&!closed){
                 int delay=(int)(tick*Step-clock.ElapsedMilliseconds);
-                if(delay>0) await Task.Delay(delay,cancel).ConfigureAwait(false);
+                if(delay>0) await Task.Delay(delay,token).ConfigureAwait(false);
                 var desired=choice;
                 if(previous!=desired.Route){
                     previous=desired.Route;router=new AudioRouter();SystemLevel=0;
@@ -218,13 +236,20 @@ internal sealed class Sound:IDisposable
                     data[2*i+2]=Math.Clamp(voice[i],-1f,1f);
                     data[2*i+3]=Math.Clamp(voice[i+1],-1f,1f);
                 }
+                var bytes=blocks[tick%blocks.Length]??=new byte[data.Length*4];
                 Buffer.BlockCopy(data,0,bytes,0,bytes.Length);
-                await stream.WriteAsync(bytes.AsMemory(),cancel).ConfigureAwait(false);
+                await queue.Writer.WriteAsync(bytes,token).ConfigureAwait(false);
                 tick++;
             }
-        }catch(Exception e) when (cancel.IsCancellationRequested||e is IOException or ObjectDisposedException){}
+        }catch(OperationCanceledException) when(stop.IsCancellationRequested){}
         catch(Exception e){Options.Log(e.ToString());}
-        finally{try{stream.Close();}catch{}}
+        finally{
+            queue.Writer.TryComplete();
+            try{await writer;}
+            catch(Exception e) when(cancel.IsCancellationRequested||e is IOException or ObjectDisposedException){}
+            catch(Exception e){Options.Log(e.ToString());}
+            try{stream.Close();}catch{}
+        }
     }
     public void Dispose(){
         if(closed)return;

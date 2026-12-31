@@ -74,18 +74,19 @@ internal class Options
     }
 }
 
-internal record MonitorInfo(string Name, Rectangle Bounds, bool Primary, int Dxgi, int Rotation, IntPtr Handle=default)
+internal record MonitorInfo(string Name, Rectangle Bounds, bool Primary, int Dxgi, int Rotation, IntPtr Handle=default,
+    Hardware Owner=Hardware.None,Hardware Adapters=Hardware.None)
 {
     internal int Number => int.TryParse(new string(Name.Where(char.IsDigit).ToArray()),out int n)?n:1;
     public override string ToString() => L.T("Monitor")+$" {Number}   ·   {Bounds.Width} × {Bounds.Height}";
     internal static MonitorInfo[] Get()
     {
-        var table = Native.Outputs();
+        var table = Native.Outputs(out var adapters);
         return Screen.AllScreens.Select(s=>{
-            var output=table.TryGetValue(s.DeviceName,out var spec)?spec:(-1,1);
+            var output=table.TryGetValue(s.DeviceName,out var spec)?spec:(-1,1,Hardware.None);
             var r=s.Bounds;
             var h=Native.MonitorFromPoint(new Point(r.X+r.Width/2,r.Y+r.Height/2),0);
-            return new MonitorInfo(s.DeviceName,r,s.Primary,output.Item1,output.Item2,h);
+            return new MonitorInfo(s.DeviceName,r,s.Primary,output.Item1,output.Item2,h,output.Item3,adapters);
         }).OrderBy(m=>m.Number).ToArray();
     }
 }
@@ -146,20 +147,43 @@ internal static class Native
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int EnumObject(IntPtr self,uint i,out IntPtr result);
     [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int Describe(IntPtr self,out OutputDesc desc);
     static T Method<T>(IntPtr obj,int id) where T:Delegate => Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(obj),id*IntPtr.Size));
-    internal static Dictionary<string,(int,int)> Outputs()
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct AdapterDesc {
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string Name;
+        public uint Vendor,Device,Subsystem,Revision;
+        public UIntPtr VideoMemory,SystemMemory,SharedMemory;
+        public long Luid;
+        public uint Flags;
+    }
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int DescribeAdapter(IntPtr self,out AdapterDesc desc);
+    internal static Dictionary<string,(int,int,Hardware)> Outputs(out Hardware adapters)
     {
-        var result=new Dictionary<string,(int,int)>(StringComparer.OrdinalIgnoreCase);
+        adapters=Hardware.None;
+        var result=new Dictionary<string,(int,int,Hardware)>(StringComparer.OrdinalIgnoreCase);
         var iid=new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
-        IntPtr factory=IntPtr.Zero,adapter=IntPtr.Zero;
+        IntPtr factory=IntPtr.Zero;
         try {
-            if(CreateDXGIFactory1(ref iid,out factory)!=0 || Method<EnumObject>(factory,12)(factory,0,out adapter)!=0) return result;
-            var get=Method<EnumObject>(adapter,7);
-            for(uint i=0;i<32 && get(adapter,i,out var output)==0;i++){
-                try {if(Method<Describe>(output,7)(output,out var desc)==0 && desc.Attached!=0) result[desc.Device]=((int)i,desc.Rotation);}
-                finally{Marshal.Release(output);}
+            if(CreateDXGIFactory1(ref iid,out factory)!=0)return result;
+            var next=Method<EnumObject>(factory,12); // IDXGIFactory1.EnumAdapters1
+            for(uint a=0;a<32&&next(factory,a,out var adapter)==0;a++){
+                try{
+                    var owner=Hardware.None;
+                    if(Method<DescribeAdapter>(adapter,10)(adapter,out var info)==0&&(info.Flags&2)==0)
+                        owner=CapturePlan.Vendor(info.Vendor);
+                    // Hybrid laptops can expose a second encoder with no attached outputs.
+                    adapters|=owner;
+                    var get=Method<EnumObject>(adapter,7);
+                    for(uint i=0;i<32&&get(adapter,i,out var output)==0;i++){
+                        try {
+                            // ddagrab indexes outputs on adapter zero only. WGC uses HMONITOR.
+                            if(Method<Describe>(output,7)(output,out var desc)==0&&desc.Attached!=0)
+                                result[desc.Device]=(a==0?(int)i:-1,desc.Rotation,owner);
+                        }finally{Marshal.Release(output);}
+                    }
+                }finally{Marshal.Release(adapter);}
             }
         }catch(Exception e){Options.Log(e.Message);}
-        finally {if(adapter!=IntPtr.Zero) Marshal.Release(adapter); if(factory!=IntPtr.Zero) Marshal.Release(factory);}
+        finally {if(factory!=IntPtr.Zero)Marshal.Release(factory);}
         return result;
     }
 

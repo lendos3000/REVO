@@ -1,26 +1,34 @@
-# REVO 1.6
+# REVO 1.7
 
 [English](#english) · [Русский](#русский) · [Polski](#polski)
 
 ## English
 
-- **Choose a theme.** Press **Alt + Z** and open the palette in the top-left corner. Pick one of 18 colors for the glass panel, controls and status icons. The color changes immediately and stays after a restart. Choose the first green swatch to restore the default.
-- **See the status icons closer to the corner in games.** When the active window fills the selected display, the icons move down to the bottom-right edge. On the desktop they stay above the taskbar. REVO accounts for each display’s scale. If an exclusive fullscreen game hides the icons, try borderless mode.
+- **Intel and AMD graphics.** Record and save replays with Intel Quick Sync on supported integrated graphics and Intel Arc, or AMD AMF on supported integrated Radeon graphics and Radeon RX. NVIDIA NVENC remains available. REVO tries the GPU connected to your display first. Hardware H.264 encoding requires a compatible GPU and driver.
+- **Automatic fallback.** If the hardware paths fail, REVO uses the CPU at up to 30 FPS. When encoding keeps falling behind, the target can step down from 60 to 30, 20 or 15 FPS for that session. Resolution, saved settings and completed replay segments stay intact. Restarting the encoder can leave a brief gap.
+- **Audio under load.** A separate queue holds up to two seconds of system and microphone audio during brief video stalls. This reduces the risk of crackling or missing audio.
+- **Check the encoder.** While recording or buffering a replay, press **Alt + Z → ⓘ** to see the active encoder and target FPS.
 
-To update, save your replay, finish recording and exit REVO from the tray. Run the unsigned installer in the existing installation folder.
+**Updating** — Save any replay you want to keep, finish recording and exporting, exit REVO from the system tray and run `REVO-1.7-Setup.exe` in the existing installation folder. The Windows x64 installer is unsigned.
 
 ## Русский
 
-- **Выбери цвет темы.** Нажми **Alt + Z** и открой палитру слева вверху. Доступно 18 цветов для полупрозрачного фона, подсветки и значков статуса. Выбор применяется сразу и сохраняется после перезапуска. Первый зелёный кружок возвращает исходную тему.
-- **В игре индикатор смещается вниз.** Когда активное окно занимает весь выбранный монитор, значки приближаются к правому нижнему углу. На рабочем столе они остаются над панелью задач. REVO учитывает масштаб монитора. Если в эксклюзивном полноэкранном режиме значков не видно, попробуй оконный режим без рамки.
+- **Графика Intel и AMD.** Для записи и откатов REVO поддерживает Intel Quick Sync на совместимой встроенной графике Intel и картах Arc, а также AMD AMF на совместимой встроенной графике Radeon и картах Radeon RX. Поддержка NVIDIA NVENC сохранена. Сначала REVO пробует графику выбранного монитора. Для аппаратного кодирования H.264 нужны совместимый графический чип и драйвер.
+- **Автоматический резервный режим.** Если аппаратные способы не сработали, REVO кодирует видео на процессоре с частотой до 30 кадров/с. При длительной перегрузке частота может ступенчато снизиться с 60 до 30, 20 или 15 кадров/с до конца сеанса. Разрешение, настройки и готовые фрагменты отката сохраняются. При перезапуске кодировщика возможен короткий пропуск.
+- **Звук под нагрузкой.** Если запись видео ненадолго задержалась, отдельная очередь удерживает до двух секунд звука системы и микрофона. Это снижает риск треска и пропусков звука.
+- **Проверка кодировщика.** Во время записи или накопления отката нажми **Alt + Z → ⓘ**. Там видны активный кодировщик и целевая частота кадров.
 
-Перед обновлением сохрани откат, заверши запись и выйди из REVO через трей. Запусти установщик без цифровой подписи и оставь текущую папку установки.
+**Обновление** — Сохрани нужный откат, заверши запись и экспорт, выйди из REVO через трей. Запусти `REVO-1.7-Setup.exe` и выбери текущую папку установки. Установщик для Windows x64 без цифровой подписи.
 
 ## Polski
 
-- **Wybierz kolor motywu.** Naciśnij **Alt + Z** i otwórz paletę w lewym górnym rogu. Wybierz jeden z 18 kolorów dla półprzezroczystego tła, przycisków i ikon stanu. Zmiana jest natychmiastowa i pozostaje po ponownym uruchomieniu. Pierwsze zielone kółko przywraca domyślny motyw.
-- **W grze ikony stanu przesuwają się w dół.** Gdy aktywne okno zajmuje cały wybrany monitor, ikony pojawiają się bliżej prawego dolnego rogu. Na pulpicie pozostają nad paskiem zadań. REVO uwzględnia skalowanie monitora. Jeśli w trybie pełnoekranowym na wyłączność nie widać ikon, wypróbuj tryb okna bez ramek.
+- **Grafika Intel i AMD.** Do nagrań i powtórek REVO obsługuje Intel Quick Sync na zgodnych zintegrowanych układach Intel i kartach Arc oraz AMD AMF na zgodnych zintegrowanych układach Radeon i kartach Radeon RX. Nadal działa też NVIDIA NVENC. REVO najpierw sprawdza układ podłączony do wybranego monitora. Sprzętowe kodowanie H.264 wymaga zgodnego układu i sterownika.
+- **Tryb awaryjny.** Jeśli kodowanie sprzętowe się nie powiedzie, REVO korzysta z procesora i nagrywa do 30 kl./s. Przy dłuższym przeciążeniu docelowa liczba klatek może stopniowo spaść z 60 do 30, 20 lub 15 kl./s do końca sesji. Rozdzielczość, ustawienia i gotowe fragmenty powtórki zostają zachowane. Ponowne uruchomienie kodera może spowodować krótką przerwę.
+- **Dźwięk pod obciążeniem.** Przy krótkich opóźnieniach obrazu oddzielna kolejka przechowuje do dwóch sekund dźwięku systemu i mikrofonu. Zmniejsza to ryzyko trzasków i przerw w dźwięku.
+- **Sprawdzanie kodera.** Podczas nagrywania lub buforowania powtórki naciśnij **Alt + Z → ⓘ**, aby zobaczyć aktywny koder i docelową liczbę klatek na sekundę.
 
-Przed aktualizacją zapisz powtórkę, zakończ nagrywanie i zamknij REVO z poziomu zasobnika systemowego. Uruchom instalator bez podpisu cyfrowego i pozostaw bieżący folder instalacji.
+**Aktualizacja** — Zapisz potrzebną powtórkę, zakończ nagrywanie i eksport, a następnie zamknij REVO z poziomu zasobnika systemowego. Uruchom `REVO-1.7-Setup.exe` i wybierz obecny folder instalacji. Instalator dla Windows x64 nie ma podpisu cyfrowego.
 
-[REVO 1.5](https://github.com/lendos3000/REVO/blob/v1.5/CHANGELOG.md)
+---
+
+[REVO 1.6](https://github.com/lendos3000/REVO/blob/v1.6/CHANGELOG.md)

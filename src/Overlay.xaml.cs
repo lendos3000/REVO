@@ -135,7 +135,7 @@ internal partial class Overlay:Window
         menu.Items.Add(L.T("Folder"),null,(_,_)=>OpenFolder(null!,null!));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(L.T("Exit"),null,async (_,_)=>await Quit());
-        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO 1.6 by Lendos",Visible=true,ContextMenuStrip=menu};
+        tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),Text="REVO 1.7 by Lendos",Visible=true,ContextMenuStrip=menu};
         tray.MouseClick+=(_,e)=>{if(e.Button==Forms.MouseButtons.Left)Toggle();};
     }
     void RegisterKeys()
@@ -382,8 +382,13 @@ internal partial class Overlay:Window
         UpdateMeters();
         Location.Text=options.Storage;Location.ToolTip=options.Storage;
         Estimate.Text=string.Format(L.T("Buffer"),(options.Mbps+.58)*options.Seconds/8,monitor.Bounds.Width,monitor.Bounds.Height);
-        Mode.Text=options.Fps+" FPS";
-        Encoder.Text=(recorder?.Encoder??L.T("CaptureOff"))+"  ·  "+options.Fps+" FPS";
+        UpdateEncoder();
+    }
+    void UpdateEncoder()
+    {
+        int fps=recorder?.EffectiveFps??options.Fps;
+        Mode.Text=fps+" FPS";
+        Encoder.Text=(recorder?.Encoder??L.T("CaptureOff"))+"  ·  "+fps+" FPS";
     }
     void ChooseFolder(object sender,RoutedEventArgs e)
     {
@@ -480,6 +485,7 @@ internal partial class Overlay:Window
     void RefreshControls()
     {
         UpdateStatus();
+        UpdateEncoder();
         bool rec=recordingFile!=null;
         int n=recorder?.Buffered??0;
         BufferClock.Text=options.Replay?$"{n/60:00}:{n%60:00} / {options.Seconds/60:00}:{options.Seconds%60:00}":L.T("Off");

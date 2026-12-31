@@ -104,6 +104,70 @@ internal static class Diagnostics
         checks++;
         File.WriteAllText(Path.Combine(path,"routing.txt"),$"PASS: {checks} channel and sample-rate cases, failover, recovery, idle and watchdog.");
     }
+    // Only metadata is read from DXGI. All frames and audio are generated.
+    internal static async Task CheckEncoders(string path)
+    {
+        Directory.CreateDirectory(path);
+        string log=Path.Combine(path,"encoders.txt");
+        File.WriteAllText(log,"");
+        void Note(string line)=>File.AppendAllText(log,line+"\r\n");
+        static void Check(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+        foreach(var m in MonitorInfo.Get())
+            Note($"DXGI owner={m.Owner}, adapters={m.Adapters}, first={CapturePlan.Available(m,false).First().Label}");
+        var screen=new MonitorInfo("Test",new System.Drawing.Rectangle(0,0,1920,1080),true,0,1,new IntPtr(1));
+        foreach(var (id,device,codec) in new[]{
+            (0x8086u,Hardware.Intel,"h264_qsv"),(0x1002u,Hardware.Amd,"h264_amf"),(0x10deu,Hardware.Nvidia,"h264_nvenc")}){
+            Check(CapturePlan.Vendor(id)==device,"PCI vendor");
+            var single=screen with{Owner=device,Adapters=device};
+            var plans=CapturePlan.Available(single,false).ToArray();
+            Check(plans[0].Device==device&&plans[0].Direct&&plans[^1].Device==Hardware.None,"Adapter order");
+            Check(plans.All(p=>!p.Gpu||p.Device==device),"Probing absent hardware");
+            var args=new List<string>();
+            var filter=plans[1].AddInput(args,single,single.Bounds.Size,60);
+            plans[1].AddEncoder(args,60,16);
+            Check(args.Contains(codec)&&filter=="hwdownload,format=bgra,format=nv12","Staged input");
+            var rotated=single with{Rotation=2,Handle=IntPtr.Zero};
+            var dup=CapturePlan.Available(rotated,false).First();
+            Check(dup.Source==InputMode.Duplication&&!dup.Direct&&dup.AddInput([],rotated,rotated.Bounds.Size,30).Contains("transpose=clock"),"Rotation");
+        }
+        var hybrid=screen with{Owner=Hardware.Intel,Adapters=Hardware.Intel|Hardware.Amd,Dxgi=-1};
+        var routes=CapturePlan.Available(hybrid,false).ToArray();
+        Check(routes[0].Device==Hardware.Intel&&routes.Any(p=>p.Device==Hardware.Amd&&!p.Direct)
+            &&routes.All(p=>p.Source!=InputMode.Duplication),"Hybrid laptop");
+        var pace=new CapturePace();
+        foreach(var stamp in new long[]{5200,6200,7300,8200,12100,12300,12600,13600})
+            Check(!pace.Behind(stamp,1),"Short stall should not throttle");
+        var gradual=new CapturePace();
+        Check(Enumerable.Range(0,65).Any(i=>gradual.Behind(1025L*i,1)),"Sustained drift");
+        Check(CapturePace.Lower(60)==30&&CapturePace.Lower(30)==20&&CapturePace.Lower(20)==15
+            &&CapturePace.Lower(15)==15,"FPS limits");
+
+        // On a machine without Intel/AMD these real encoder attempts must
+        // reject the absent devices and complete the MP4 through libx264.
+        var config=new Options{Fps=60,Seconds=30,Mbps=12,Storage=path,MicOn=true,SeparateTracks=true};
+        var r=new Recorder(config,hybrid,Note,Note,true,path);
+        async Task Wait(Func<bool> done){
+            for(int i=0;i<600&&!done()&&r.Active;i++)await Task.Delay(50);
+            Check(r.Active&&done(),"Encoder did not recover");
+        }
+        try{
+            r.StartRecord();
+            await Wait(()=>r.Buffered>=5);
+            Note($"1080p: {r.Encoder}, {r.EffectiveFps} FPS");
+            Check(!r.Encoder.Contains("CPU")||r.EffectiveFps<=30,"CPU rate too high");
+            await r.Save(Path.Combine(path,"encoders.mp4"),false,_=>{});
+            int before=r.Buffered;
+            r.TestCpu=true;r.TestOverload=true;
+            r.BreakSyntheticInput();
+            await Wait(()=>r.Buffered>=before+6&&r.EffectiveFps<=20&&!r.Reconnecting);
+            Check(config.Fps==60&&r.Recording,"Lost recording or changed setting");
+            Note($"Slow writer: {r.Encoder}, {r.EffectiveFps} FPS, retained {r.Buffered}s");
+            await r.Save(Path.Combine(path,"adaptive-replay.mp4"),false,_=>{});
+            await r.Save(Path.Combine(path,"adaptive-record.mp4"),true,_=>{});
+        }finally{await r.Stop();}
+        Note("PASS");
+    }
+
     internal static async Task Reconnect(string path)
     {
         Directory.CreateDirectory(path);
@@ -194,12 +258,13 @@ internal static class Diagnostics
         Directory.CreateDirectory(path);
         void Note(string line)=>File.AppendAllText(Path.Combine(path,"displays.txt"),line+"\r\n");
         foreach(var m in MonitorInfo.Get().Take(2)){
-            var mode=new CapturePlan(InputMode.GraphicsCapture,true);
+            var mode=CapturePlan.Available(m,false).First();
+            int fps=mode.Gpu?60:30;
             var args=new List<string>{"-hide_banner","-nostdin","-nostats","-loglevel","warning","-progress","pipe:1"};
-            var filter=mode.AddInput(args,m,m.Bounds.Size,60);
+            var filter=mode.AddInput(args,m,m.Bounds.Size,fps);
             if(filter!="")args.AddRange(["-vf",filter]);
-            args.AddRange(["-an","-c:v","h264_nvenc","-preset","p3","-tune","ll","-g","60","-bf","0","-r","60",
-                "-fps_mode","cfr","-t","3","-f","null","-"]);
+            mode.AddEncoder(args,fps,16);
+            args.AddRange(["-an","-t","3","-f","null","-"]);
             using var p=Video.Spawn(args,path);
             var err=p.StandardError.ReadToEndAsync();
             var output=p.StandardOutput.ReadToEndAsync();

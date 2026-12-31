@@ -156,6 +156,30 @@ internal record Part(string Path,double Length)
     internal bool Replay;
 }
 internal readonly record struct CaptureStatus(bool Microphone,bool Replay,bool Recording);
+// Ignore driver startup and isolated delays. Fall back only if finished
+// video keeps losing time against a monotonic clock over several segments.
+internal sealed class CapturePace
+{
+    long last=-1;
+    double debt;
+    int late;
+    internal bool Behind(long now,double seconds)
+    {
+        long elapsed=now-last;
+        bool first=last<0;
+        last=now;
+        if(first)return false;
+        double delta=elapsed/1000d-seconds;
+        debt=Math.Max(0,debt+Math.Min(delta,.65));
+        if(debt<.05)late=0;
+        else if(delta>.01)late++;
+        else if(delta<-.01)late=Math.Max(0,late-1);
+        // Catch gradual drift even when individual delays are smaller than a clock tick.
+        return (late>=3&&debt>=1.0)||debt>=1.6;
+    }
+    internal static int Lower(int fps)=>fps>30?30:fps>20?20:15;
+}
+
 internal sealed class Recorder
 {
     readonly Options settings;
@@ -183,8 +207,11 @@ internal sealed class Recorder
     int counter;
     int nextNumber;
     bool reconnecting;
+    int fpsLimit=60;
+    int activeFps;
     string? activeEncoder;
-    public string Encoder=>activeEncoder??L.T("Connecting");
+    public string Encoder {get{lock(gate)return reconnecting?L.T("Connecting"):activeEncoder??L.T("Connecting");}}
+    public int EffectiveFps {get{lock(gate)return activeFps==0?settings.Fps:activeFps;}}
     int buffered;
     public int Buffered {get{lock(gate)return buffered;}}
     public bool Active {get{lock(gate)return !stopping&&!worker.IsCompleted;}}
@@ -228,25 +255,30 @@ internal sealed class Recorder
             monitor=target;
             // WGC follows resolution and orientation changes on the same handle.
             // GDI and Desktop Duplication need to reopen at the new coordinates.
-            if(target!=null&&old?.Handle==target.Handle&&activePlan?.Source==InputMode.GraphicsCapture)return;
+            if(target!=null&&old?.Handle==target.Handle&&old.Owner==target.Owner&&old.Adapters==target.Adapters
+                &&activePlan?.Source==InputMode.GraphicsCapture)return;
             if(active!=null)try{active.Kill();}catch(InvalidOperationException){}
         }
     }
 
-    List<string> Arguments(CapturePlan plan,MonitorInfo screen,int start)
+    List<string> Arguments(CapturePlan plan,MonitorInfo screen,int start,int fps)
     {
-        int fps=settings.Fps,rate=settings.Mbps;
-        var args=new List<string>{"-nostdin","-hide_banner","-loglevel","warning","-nostats","-y"};
+        var args=new List<string>{"-nostdin","-hide_banner","-loglevel","warning","-nostats","-y",
+            "-filter_threads",Math.Clamp(Environment.ProcessorCount/2,1,4).ToString(),"-filter_complex_threads","1"};
         string filter=plan.AddInput(args,screen,canvas,fps);
+#if SELFTEST
+        if(synthetic&&TestOverload&&fps>20){
+            int index=args.IndexOf("-re");
+            args[index]="-readrate";args.Insert(index+1,"0.6");
+        }
+#endif
         args.AddRange(["-probesize","32","-analyzeduration","0","-f","f32le","-ar","48000","-ac","4","-channel_layout","quad",
             "-i","pipe:0","-filter_complex",
             "[1:a]asplit=3[a][b][c];[a]pan=stereo|c0=c0+c2|c1=c1+c3[mix];[b]pan=stereo|c0=c0|c1=c1[system];[c]pan=stereo|c0=c2|c1=c3[mic]",
             "-map","0:v:0","-map","[mix]","-map","[system]","-map","[mic]"]);
         if(filter.Length>0) args.AddRange(["-vf",filter]);
-        if(plan.Gpu)args.AddRange(["-c:v","h264_nvenc","-preset","p3","-tune","ll","-rc","vbr","-cq","20","-forced-idr","1","-no-scenecut","1"]);
-        else args.AddRange(["-c:v","libx264","-threads:v",Math.Clamp(Environment.ProcessorCount-1,1,12).ToString(),"-preset","ultrafast","-tune","zerolatency","-pix_fmt","yuv420p","-sc_threshold","0"]);
-        args.AddRange(["-b:v",rate+"M","-maxrate",rate+"M","-bufsize",(rate*2)+"M","-g",fps.ToString(),"-bf","0","-r",fps.ToString(),
-            "-fps_mode","cfr","-c:a","aac","-b:a","192k","-ar","48000","-shortest","-f","segment","-segment_format","mpegts",
+        plan.AddEncoder(args,fps,settings.Mbps);
+        args.AddRange(["-c:a","aac","-b:a","192k","-ar","48000","-shortest","-f","segment","-segment_format","mpegts",
             "-segment_time","1","-segment_list","pipe:1","-segment_list_type","csv","-segment_list_size","0",
             "-segment_start_number",start.ToString(CultureInfo.InvariantCulture),"-reset_timestamps","0","%08d.ts"]);
         return args;
@@ -254,7 +286,7 @@ internal sealed class Recorder
 
     public bool Reconnecting { get { lock(gate)return reconnecting; } }
 #if SELFTEST
-    internal volatile bool TestCpu;
+    internal volatile bool TestCpu,TestOverload;
     internal void BreakSyntheticInput(){
         lock(gate){
             if(!synthetic||active==null)throw new InvalidOperationException();
@@ -263,19 +295,22 @@ internal sealed class Recorder
     }
 #endif
 
-    void Publish(string line,CapturePlan plan)
+    double Publish(string line,CapturePlan plan,int fps)
     {
         var values=line.Split(',');
-        if(values.Length<3||!int.TryParse(Path.GetFileNameWithoutExtension(values[0]),out var idx)||idx<nextNumber)return;
+        if(values.Length<3||!int.TryParse(Path.GetFileNameWithoutExtension(values[0]),out var idx)||idx<nextNumber)return 0;
         string name=Path.Combine(dir,$"{idx:00000000}.ts");
-        if(!File.Exists(name))return;
+        if(!File.Exists(name))return 0;
         double duration=double.Parse(values[2],CultureInfo.InvariantCulture)-double.Parse(values[1],CultureInfo.InvariantCulture);
-        if(!double.IsFinite(duration)||duration<0.05||duration>5){Video.Remove(name);return;}
+        if(!double.IsFinite(duration)||duration<0.05||duration>5){Video.Remove(name);return 0;}
         lock(gate){
             // A new FFmpeg process must never overwrite a replay, a recording
             // journal entry or a segment that is currently being exported.
             nextNumber=checked(idx+1);
+            if(activeEncoder!=plan.Label||activeFps!=fps||reconnecting)
+                Options.Log($"Capture started: {plan}, {canvas.Width}x{canvas.Height} at {fps} FPS.");
             activeEncoder=plan.Label;
+            activeFps=fps;
             reconnecting=false;
             if(manual&&journal!=null){
                 File.AppendAllText(journal,Path.GetFileName(name)+","+duration.ToString("0.000000",CultureInfo.InvariantCulture)+"\n");
@@ -286,6 +321,7 @@ internal sealed class Recorder
             pulse.TrySetResult(true);pulse=NewPulse();
         }
         if(counter%10==0)CheckSpace();
+        return duration;
     }
 
     void CheckSpace()
@@ -294,14 +330,17 @@ internal sealed class Recorder
             throw new IOException(L.T("Space"));
     }
 
-    async Task Capture(CapturePlan plan,MonitorInfo screen)
+    async Task<bool> Capture(CapturePlan plan,MonitorInfo screen)
     {
         using var send=CancellationTokenSource.CreateLinkedTokenSource(cancel.Token);
+        int fps=Math.Min(settings.Fps,Math.Min(fpsLimit,plan.Gpu?60:30));
+        var pace=new CapturePace();
+        bool reduce=false;
         Process process;
         lock(gate){
-            if(stopping||screen!=monitor)return;
+            if(stopping||screen!=monitor)return false;
             activePlan=plan;
-            active=process=Video.Spawn(Arguments(plan,screen,nextNumber),dir,true);
+            active=process=Video.Spawn(Arguments(plan,screen,nextNumber,fps),dir,true);
         }
         using var proc=process;
         var log=new StringBuilder();
@@ -321,7 +360,13 @@ internal sealed class Recorder
                 try{line=await proc.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(10),cancel.Token);}
                 catch(IOException){break;} // The writer's output pipe disappeared.
                 if(line==null)break;
-                Publish(line,plan);
+                var duration=Publish(line,plan,fps);
+                if(fps>15&&duration>0&&pace.Behind(Environment.TickCount64,duration)){
+                    fpsLimit=CapturePace.Lower(fps);
+                    Options.Log($"Encoder is behind real time. Retrying {plan.Label} at {fpsLimit} FPS.");
+                    reduce=true;
+                    break;
+                }
             }
         }catch(TimeoutException){timeout=true;}
         finally{
@@ -339,10 +384,11 @@ internal sealed class Recorder
             // may also have left an uncommitted file with the next index.
             Video.Remove(Path.Combine(dir,$"{nextNumber:00000000}.ts"));
         }
-        if(!cancel.IsCancellationRequested){
+        if(!cancel.IsCancellationRequested&&!reduce){
             if(timeout)log.AppendLine(L.T("NoFrames"));
             Options.Log($"Capture {plan}: {proc.ExitCode}. {log}");
         }
+        return reduce;
     }
 
     async Task Run()
@@ -372,16 +418,18 @@ internal sealed class Recorder
 #endif
                 var plan=plans[attempt%plans.Length];
                 int before=counter;
-                await Capture(plan,screen);
+                bool reduce=await Capture(plan,screen);
                 if(cancel.IsCancellationRequested)break;
                 CheckSpace();
                 // Reopen just the writer. Sound, replay history, recording
                 // journal and any in-flight export belong to this session.
-                if(counter>before){
+                if(reduce){
+                    // Try the same encoder without changing the saved preference.
+                    cycles=0;
+                }else if(counter-before>=5||screen!=monitor){
                     attempt=cycles=0;
                     warned=false;
                 }else if(++attempt>=plans.Length){
-
                     if(!warned){warning(L.T("WaitDisplay"));warned=true;}
                     attempt=0;
                     cycles=Math.Min(cycles+1,5);

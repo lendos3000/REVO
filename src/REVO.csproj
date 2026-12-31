@@ -11,13 +11,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>revo.ico</ApplicationIcon>
     <AssemblyName>REVO</AssemblyName>
-    <Version>1.6.0</Version>
-    <InformationalVersion>1.6</InformationalVersion>
-    <FileVersion>1.6.0.0</FileVersion>
+    <Version>1.7.0</Version>
+    <InformationalVersion>1.7</InformationalVersion>
+    <FileVersion>1.7.0.0</FileVersion>
     <Company>Lendos</Company>
     <Authors>Lendos</Authors>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <Product>REVO 1.6 by Lendos</Product>
+    <Product>REVO 1.7 by Lendos</Product>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <DebugType>none</DebugType>
